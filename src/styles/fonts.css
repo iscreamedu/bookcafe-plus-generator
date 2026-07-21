@@ -1,0 +1,23 @@
+/* PSD 원본 서체
+ * - 카드 제목: NanumSquareNeoTTF-dEb (ExtraBold)
+ * - 소개 문구: NanumSquareNeoTTF-cBd (Bold)
+ * - 타이틀/리본/말풍선/푸터: KoreanBTM 등 유료 서체 → 무료 대체 'Jua'
+ *   (해당 서체 보유 시 public/fonts에 넣고 아래 Jua 부분만 바꾸면 됩니다)
+ */
+@font-face {
+  font-family: 'NanumSquareNeoBold';
+  src: url('/fonts/NanumSquareNeoTTF-cBd.woff') format('woff');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeoExtraBold';
+  src: url('/fonts/NanumSquareNeoTTF-dEb.woff') format('woff');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jua';
+  src: url('/fonts/Jua.ttf') format('truetype');
+  font-display: swap;
+}

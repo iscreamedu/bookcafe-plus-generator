@@ -1,0 +1,9 @@
+node_modules
+dist
+*.local
+.DS_Store
+
+# 디자인 원본 (용량이 크고 저장소에 올릴 필요 없음)
+psd/
+img/
+.claude/settings.local.json

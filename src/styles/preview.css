@@ -1,0 +1,350 @@
+/* ═══════════════════════════════════════════════════════════════
+ * 소개 페이지 디자인 — PSD 원본(1920 x 5889) 수치 그대로 반영
+ *
+ * · 캔버스 폭 1920px, 카드 843x732, 카드 간격 가로 38 / 세로 76
+ * · 좌우 여백 98px, 헤더 762px, 푸터 198px
+ * · 모든 이미지 에셋은 PSD 레이어에서 추출 (public/assets/)
+ * ═══════════════════════════════════════════════════════════════ */
+
+.pv-page {
+  position: relative;
+  width: 1920px;
+  background: var(--body-bg);
+  font-family: 'NanumSquareNeoBold', 'Malgun Gothic', sans-serif;
+  overflow: hidden;
+}
+
+/* ── 초등 팔레트 + 에셋 ─────────────────────────────── */
+.pv-page--elementary {
+  --body-bg: #ecfbf1;
+  --desc-color: #303030;
+  --img-visual: url('/assets/elementary/visual.png');
+  --img-badge-bg: url('/assets/elementary/badge-bg.png');
+  --img-badge-spark: url('/assets/elementary/badge-spark.png');
+  --img-title-pill: url('/assets/elementary/title-pill.png');
+  --img-odd-figure: url('/assets/elementary/odd-figure.png');
+  --img-footer: url('/assets/elementary/footer.png');
+}
+
+/* ── 중등 팔레트 + 에셋 ─────────────────────────────── */
+.pv-page--middle {
+  --body-bg: #e7fbf1;
+  --desc-color: #2c2c2c;
+  --img-visual: url('/assets/middle/visual.png');
+  --img-badge-bg: url('/assets/middle/badge-bg.png');
+  --img-badge-spark: url('/assets/middle/badge-spark.png');
+  --img-title-pill: url('/assets/middle/title-pill.png');
+  --img-odd-figure: url('/assets/middle/odd-figure.png');
+  --img-footer: url('/assets/middle/footer.png');
+}
+
+/* ═══ 헤더 — 통이미지 비주얼 (1920 x 680) ══════════════ */
+.pv-header {
+  position: relative;
+  height: 680px;
+  background: var(--img-visual) no-repeat 0 0 / 1920px 680px;
+}
+
+/* 연도·월 배지 — PSD: 227,99 398x87 */
+.pv-header__badge {
+  position: absolute;
+  left: 227px;
+  top: 99px;
+  width: 398px;
+  height: 87px;
+  background: var(--img-badge-bg) no-repeat center / 100% 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 2px; /* 텍스트 세로 위치 미세 조정 */
+  box-sizing: border-box;
+  font-family: 'Jua', 'Malgun Gothic', sans-serif;
+  font-size: 46px;
+  color: #ffffff;
+  letter-spacing: -0.025em;
+}
+
+.pv-header__badge-spark {
+  width: 26px;
+  height: 26px;
+  background: var(--img-badge-spark) no-repeat center / contain;
+}
+
+/* 타이틀 1행 "N권의 신규 도서를" — 아트 이미지 조합 (높이 132) */
+.pv-header__title-line1 {
+  position: absolute;
+  left: 220px;
+  top: 212px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pv-header__count-img,
+.pv-header__title-main {
+  height: 132px;
+  width: auto;
+}
+
+/* 권수 이미지가 없을 때의 텍스트 폴백 */
+.pv-header__count-text {
+  font-family: 'Jua', 'Malgun Gothic', sans-serif;
+  font-size: 104px;
+  line-height: 132px;
+  letter-spacing: -0.02em;
+  white-space: pre;
+  text-shadow:
+    -4px -4px 0 #56351f,
+    4px -4px 0 #56351f,
+    -4px 4px 0 #56351f,
+    4px 4px 0 #56351f,
+    0 6px 0 #56351f;
+}
+
+.pv-header__count-text .c-point {
+  color: #fffd37; /* 별색(노랑) */
+}
+
+.pv-header__count-text .c-sub {
+  color: #c9f3d9; /* 조사(연민트) */
+}
+
+/* 타이틀 2행 "만나보세요!" 아트 (910x189) */
+.pv-header__title-line2 {
+  position: absolute;
+  left: 227px;
+  top: 339px;
+  width: 910px;
+  height: 189px;
+}
+
+/* ═══ 카드 그리드 — 카드 843x732, 간격 38/76, 여백 98
+ *     비주얼(헤더)과 book area 사이 간격 115px ═══════════ */
+.pv-grid {
+  display: grid;
+  grid-template-columns: 843px 843px;
+  column-gap: 38px;
+  row-gap: 76px;
+  padding: 115px 98px 0;
+}
+
+/* ═══ 도서 카드 (843 x 732) ════════════════════════════ */
+.pv-card {
+  position: relative;
+  width: 843px;
+  height: 732px;
+}
+
+/* 카드 배경(book area, 스트록 포함 856x746) — 카드 중앙에 원본 크기로.
+ * JPG 저장(html-to-image)이 가상요소 배경은 포함하지 못하므로 실제 img 사용 */
+.pv-card__bg {
+  position: absolute;
+  left: -6px;
+  top: -7px;
+  width: 856px;
+  height: 746px;
+}
+
+/* 카테고리 라벨 리본 (문구 포함 통이미지 143x167) — 카드 기준 665,-18 */
+.pv-card__ribbon {
+  position: absolute;
+  left: 665px;
+  top: -18px;
+  width: 143px;
+  height: 167px;
+}
+
+/* 표지 — 카드 기준 300,59 243x333 */
+.pv-card__cover {
+  position: absolute;
+  left: 300px;
+  top: 59px;
+  width: 243px;
+  height: 333px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 표지 프레임: 모든 도서 공통 243x333 고정.
+ * 업로드 이미지는 원본 비율 유지 + 프레임 안에서 드래그/앵커로 조정.
+ * (PSD cover 레이어 스타일: Drop Shadow 90° 8px/8px 15% + Stroke inside 1px 10%) */
+.pv-card__cover-frame {
+  position: relative;
+  width: 243px;
+  height: 333px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 8px 8px rgba(0, 0, 0, 0.15);
+}
+
+.pv-card__cover-frame img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  user-select: none;
+}
+
+.pv-card__cover-frame.is-editable {
+  cursor: move;
+}
+
+/* 흰색 표지도 배경과 분리돼 보이도록 프레임 안쪽 1px 스트록 */
+.pv-card__cover-stroke {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+/* ── 표지 조정 앵커 (화면 전용, JPG 저장 시 제외) ──────── */
+.pv-cover-handles {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+.pv-card__cover:hover .pv-cover-handles {
+  opacity: 1;
+}
+
+.pv-card__cover:hover .pv-card__cover-frame.is-editable {
+  outline: 3px dashed #1c7ed6;
+  outline-offset: -3px;
+}
+
+.pv-page.is-exporting .pv-card__cover-frame {
+  outline: none !important;
+}
+
+.pv-cover-handle {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  background: #ffffff;
+  border: 4px solid #1c7ed6;
+  border-radius: 50%;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.pv-cover-handle.tl { left: -11px; top: -11px; cursor: nwse-resize; }
+.pv-cover-handle.tr { right: -11px; top: -11px; cursor: nesw-resize; }
+.pv-cover-handle.bl { left: -11px; bottom: -11px; cursor: nesw-resize; }
+.pv-cover-handle.br { right: -11px; bottom: -11px; cursor: nwse-resize; }
+
+.pv-card__cover-placeholder {
+  width: 100%;
+  height: 100%;
+  border: 3px dashed #c4ddc9;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9fc3a6;
+  font-size: 26px;
+}
+
+/* 제목 필 — 카드 기준 51,430 743x67 */
+.pv-card__title {
+  position: absolute;
+  left: 51px;
+  top: 430px;
+  width: 743px;
+  height: 67px;
+  background: var(--img-title-pill) no-repeat 0 0 / 100% 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  box-sizing: border-box;
+  font-family: 'NanumSquareNeoExtraBold', 'Malgun Gothic', sans-serif;
+  font-size: 38px;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 소개 문구 — PSD 기준 세로 중심 598px, 최대 3줄(line-height 48) */
+.pv-card__desc {
+  position: absolute;
+  left: 25px;
+  top: 526px;
+  width: 793px;
+  height: 145px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: 'NanumSquareNeoBold', 'Malgun Gothic', sans-serif;
+  font-size: 34px;
+  line-height: 48px;
+  letter-spacing: -0.025em;
+  color: var(--desc-color);
+  white-space: pre-line; /* 입력한 줄바꿈 그대로 출력 */
+  word-break: keep-all;
+  overflow: hidden;
+}
+
+/* 텍스트 넘침 경고 (JPG 저장 시 제거) */
+.pv-card__title.is-overflow,
+.pv-card__desc.is-overflow {
+  outline: 4px dashed #fa5252;
+  outline-offset: 2px;
+}
+
+.pv-page.is-exporting .is-overflow {
+  outline: none;
+}
+
+.pv-card__warn {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  background: #fa5252;
+  color: #fff;
+  font-size: 24px;
+  font-weight: bold;
+  border-radius: 8px;
+  padding: 6px 14px;
+}
+
+/* ═══ 홀수 권 캐릭터 칸 (843 x 732) ════════════════════ */
+.pv-odd {
+  position: relative;
+  width: 843px;
+  height: 732px;
+}
+
+/* 캐릭터+말풍선 통이미지 — 초등: 186,147 485x431 / 중등: 213,146 505x434
+ * (PSD의 캐릭터 그룹 좌표 기준) */
+.pv-odd__figure {
+  position: absolute;
+  background: var(--img-odd-figure) no-repeat 0 0 / 100% 100%;
+}
+
+.pv-page--elementary .pv-odd__figure {
+  left: 186px;
+  top: 147px;
+  width: 485px;
+  height: 431px;
+}
+
+.pv-page--middle .pv-odd__figure {
+  left: 213px;
+  top: 146px;
+  width: 505px;
+  height: 434px;
+}
+
+/* ═══ 푸터 — 통이미지 (1920 x 196, 본문과 117px 간격) ══ */
+.pv-footer {
+  height: 196px;
+  margin-top: 117px;
+  background: var(--img-footer) no-repeat 0 0 / 1920px 196px;
+}
