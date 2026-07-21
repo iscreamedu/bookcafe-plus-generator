@@ -166,12 +166,15 @@ body {
 .book-form__select {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: #495057;
-  margin-right: 4px;
   cursor: pointer;
   user-select: none;
+}
+
+/* 이동/복제/삭제 버튼 그룹 — 툴바 우측 정렬 */
+.book-form__actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .copy-row {
@@ -216,7 +219,8 @@ body {
 
 .book-form__toolbar button,
 .button-row button,
-.cover-field button {
+.cover-field button,
+.cover-field .file-btn {
   padding: 5px 10px;
   border: 1px solid #ced4da;
   border-radius: 6px;
@@ -228,7 +232,8 @@ body {
 
 .book-form__toolbar button:hover:not(:disabled),
 .button-row button:hover,
-.cover-field button:hover {
+.cover-field button:hover,
+.cover-field .file-btn:hover {
   background: #e9ecef;
 }
 

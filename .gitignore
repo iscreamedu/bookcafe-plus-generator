@@ -7,3 +7,6 @@ dist
 psd/
 img/
 .claude/settings.local.json
+
+# 테스트용 샘플 표지
+sample-covers/

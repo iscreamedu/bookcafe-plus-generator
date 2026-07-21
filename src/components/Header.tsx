@@ -11,18 +11,21 @@ interface Props {
 
 /**
  * 헤더: 연도·월 배지 + "N권의 신규 도서를 만나보세요!" + 캐릭터.
- * 배경(책장·테이블)과 "만나보세요!" 아트, 캐릭터는 PSD에서 추출한
- * 이미지 에셋(CSS 배경)이며, 권수는 title-count 이미지가 있으면
- * 이미지를, 없으면 텍스트를 사용합니다.
+ *
+ * 타이틀 1행은 숫자 낱자(title/0.png ~ 9.png)를 권수에 맞게 조합하고
+ * 뒤에 "권의 신규 도서를" 아트(title/권의 신규도서를.png)를 붙입니다.
+ * 이미지를 불러오지 못하면 텍스트로 자동 대체됩니다.
  */
 export default function Header({ schoolType, year, month, bookCount }: Props) {
-  const [countImgOk, setCountImgOk] = useState(true);
+  const [imgOk, setImgOk] = useState(true);
 
-  // 권수가 바뀌면 해당 이미지 존재 여부를 다시 확인
-  useEffect(() => setCountImgOk(true), [bookCount]);
+  // 권수가 바뀌면 이미지 조합부터 다시 시도
+  useEffect(() => setImgOk(true), [bookCount]);
 
   // schoolType은 CSS(.pv-page--*) 스코프로 에셋이 결정되므로 여기선 미사용
   void schoolType;
+
+  const digits = String(bookCount).split('');
 
   return (
     <header className="pv-header">
@@ -33,24 +36,34 @@ export default function Header({ schoolType, year, month, bookCount }: Props) {
       </div>
 
       <div className="pv-header__title-line1">
-        {countImgOk ? (
-          <img
-            className="pv-header__count-img"
-            src={assetPaths.titleCount(bookCount)}
-            alt={`${bookCount}권의`}
-            onError={() => setCountImgOk(false)}
-          />
+        {imgOk ? (
+          <span
+            className="pv-header__count-compose"
+            aria-label={`${bookCount}권의 신규 도서를`}
+          >
+            {digits.map((d, i) => (
+              <img
+                key={`${d}-${i}`}
+                src={assetPaths.titleDigit(d)}
+                alt={d}
+                onError={() => setImgOk(false)}
+              />
+            ))}
+            <img
+              className="pv-header__count-suffix"
+              src={assetPaths.titleSuffix()}
+              alt="권의 신규 도서를"
+              onError={() => setImgOk(false)}
+            />
+          </span>
         ) : (
           <span className="pv-header__count-text">
             <span className="c-point">{bookCount}권</span>
             <span className="c-sub">의</span>
+            <span className="c-point"> 신규 도서</span>
+            <span className="c-sub">를</span>
           </span>
         )}
-        <img
-          className="pv-header__title-main"
-          src={assetPaths.titleMain()}
-          alt="신규 도서를"
-        />
       </div>
 
       <img

@@ -13,10 +13,10 @@
 const BASE = import.meta.env.BASE_URL + 'assets';
 
 export const assetPaths = {
-  /** 헤더 권수 이미지 (권수_1.png ~ 권수_12.png). 없으면 텍스트 폴백 */
-  titleCount: (count: number) => `${BASE}/title/권수_${count}.png`,
-  /** 헤더 "신규 도서를" 아트 */
-  titleMain: () => `${BASE}/title/신규도서를.png`,
+  /** 헤더 권수 숫자 낱자 (0.png ~ 9.png) — 권수에 맞게 조합 */
+  titleDigit: (digit: string) => `${BASE}/title/${digit}.png`,
+  /** 헤더 "권의 신규 도서를" 아트 (숫자 뒤에 붙는 결합형) */
+  titleSuffix: () => `${BASE}/title/권의 신규도서를.png`,
   /** 헤더 "만나보세요!" 아트 */
   titleLine2: () => `${BASE}/title/만나보세요.png`,
   /** 카테고리 라벨 리본 이미지 (문구 포함, 초등·중등 공통) */

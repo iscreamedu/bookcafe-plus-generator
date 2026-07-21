@@ -31,6 +31,8 @@ export default function ControlPanel({
   const [notice, setNotice] = useState<string | null>(null);
   /** 초등/중등 복제 대상으로 체크된 도서 id 목록 */
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** 권수 입력값 (Enter/포커스 아웃 시에만 실제 반영) */
+  const [countDraft, setCountDraft] = useState('');
 
   const type = data.schoolType;
   const other = otherSchoolType(type);
@@ -40,6 +42,9 @@ export default function ControlPanel({
 
   // 편집 중인 유형이 바뀌면 선택 해제
   useEffect(() => setSelected(new Set()), [type]);
+
+  // 도서 수가 바뀌면(복제·삭제 포함) 권수 입력값 동기화
+  useEffect(() => setCountDraft(String(books.length)), [books.length, type]);
 
   const update = (patch: Partial<PageData>) => onChange({ ...data, ...patch });
 
@@ -55,6 +60,31 @@ export default function ControlPanel({
     while (next.length < count) next.push(emptyBook());
     next.length = count;
     setBooks(next);
+  };
+
+  /** 권수 입력 확정: 범위 보정 + 내용 있는 도서가 잘릴 땐 확인 */
+  const commitCount = () => {
+    const n = Math.round(Number(countDraft));
+    if (!Number.isFinite(n) || countDraft.trim() === '') {
+      setCountDraft(String(books.length));
+      return;
+    }
+    const clamped = Math.min(MAX_BOOKS, Math.max(MIN_BOOKS, n));
+    if (clamped < books.length) {
+      const removed = books.slice(clamped);
+      const hasContent = removed.some((b) => b.title || b.description || b.cover);
+      if (
+        hasContent &&
+        !window.confirm(
+          `${clamped}권으로 줄이면 ${clamped + 1}번 이후 도서의 입력 내용이 삭제됩니다. 계속할까요?`,
+        )
+      ) {
+        setCountDraft(String(books.length));
+        return;
+      }
+    }
+    setCount(clamped);
+    setCountDraft(String(clamped));
   };
 
   const moveBook = (index: number, dir: -1 | 1) => {
@@ -207,21 +237,19 @@ export default function ControlPanel({
             </select>
           </div>
           <div className="field">
-            <label htmlFor="count">권수</label>
-            <select
+            <label htmlFor="count">권수 ({MIN_BOOKS}~{MAX_BOOKS})</label>
+            <input
               id="count"
-              value={books.length}
-              onChange={(e) => setCount(Number(e.target.value))}
-            >
-              {Array.from(
-                { length: MAX_BOOKS - MIN_BOOKS + 1 },
-                (_, i) => i + MIN_BOOKS,
-              ).map((n) => (
-                <option key={n} value={n}>
-                  {n}권
-                </option>
-              ))}
-            </select>
+              type="number"
+              min={MIN_BOOKS}
+              max={MAX_BOOKS}
+              value={countDraft}
+              onChange={(e) => setCountDraft(e.target.value)}
+              onBlur={commitCount}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+              }}
+            />
           </div>
         </div>
 
@@ -253,34 +281,35 @@ export default function ControlPanel({
                   checked={selected.has(book.id)}
                   onChange={() => toggleSelect(book.id)}
                 />
-                선택
               </label>
-              <button type="button" onClick={() => moveBook(i, -1)} disabled={i === 0} title="위로">
-                ▲
-              </button>
-              <button
-                type="button"
-                onClick={() => moveBook(i, 1)}
-                disabled={i === books.length - 1}
-                title="아래로"
-              >
-                ▼
-              </button>
-              <button
-                type="button"
-                onClick={() => duplicateBook(i)}
-                disabled={books.length >= MAX_BOOKS}
-              >
-                복제
-              </button>
-              <button
-                type="button"
-                className="danger"
-                onClick={() => deleteBook(i)}
-                disabled={books.length <= MIN_BOOKS}
-              >
-                삭제
-              </button>
+              <div className="book-form__actions">
+                <button type="button" onClick={() => moveBook(i, -1)} disabled={i === 0} title="위로">
+                  ▲
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveBook(i, 1)}
+                  disabled={i === books.length - 1}
+                  title="아래로"
+                >
+                  ▼
+                </button>
+                <button
+                  type="button"
+                  onClick={() => duplicateBook(i)}
+                  disabled={books.length >= MAX_BOOKS}
+                >
+                  복제
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => deleteBook(i)}
+                  disabled={books.length <= MIN_BOOKS}
+                >
+                  삭제
+                </button>
+              </div>
             </div>
 
             <div className="field">
@@ -301,14 +330,30 @@ export default function ControlPanel({
               <label>표지 이미지 (JPG/PNG/WEBP)</label>
               <div className="cover-field">
                 {book.cover && <img className="cover-thumb" src={book.cover} alt="" />}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => {
-                    handleCover(book.id, e.target.files?.[0]);
-                    e.target.value = '';
-                  }}
-                />
+                {book.cover ? (
+                  /* 첨부 후에는 "선택된 파일 없음" 텍스트가 없는 버튼형으로 */
+                  <label className="file-btn">
+                    파일 변경
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      hidden
+                      onChange={(e) => {
+                        handleCover(book.id, e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                ) : (
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      handleCover(book.id, e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                )}
                 {book.cover && (
                   <>
                     <button

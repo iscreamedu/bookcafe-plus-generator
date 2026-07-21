@@ -81,10 +81,21 @@
   gap: 14px;
 }
 
-.pv-header__count-img,
-.pv-header__title-main {
+/* 숫자 낱자(0~9) + "권의 신규 도서를" 아트 조합
+ * 외곽선이 겹치도록 낱자 사이를 살짝 겹침 — 에셋에 맞게 값 조정 가능 */
+.pv-header__count-compose {
+  --glyph-overlap: -8px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.pv-header__count-compose img {
   height: 132px;
   width: auto;
+}
+
+.pv-header__count-compose img + img {
+  margin-left: var(--glyph-overlap);
 }
 
 /* 권수 이미지가 없을 때의 텍스트 폴백 */

@@ -43,7 +43,9 @@ export const otherSchoolType = (t: SchoolType): SchoolType =>
   t === 'elementary' ? 'middle' : 'elementary';
 
 export const MIN_BOOKS = 2;
-export const MAX_BOOKS = 12;
+/** 숫자 낱자 조합으로 12권 초과도 표시 가능.
+ *  상한 30은 JPG 저장 시 브라우저 캔버스 최대 높이(약 16,000px) 제한을 고려한 값 */
+export const MAX_BOOKS = 30;
 
 export const SCHOOL_LABEL: Record<SchoolType, string> = {
   elementary: '초등',
