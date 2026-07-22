@@ -447,12 +447,15 @@ export default function ControlPanel({
       <section className="panel__section">
         <h2>데이터</h2>
         <p className="panel__hint">
-          자동 임시저장:{' '}
+          작업 임시저장(현재 탭):{' '}
           {saveStatus === 'saved' && <span className="ok">저장됨</span>}
           {saveStatus === 'saving' && <span>저장 중…</span>}
           {saveStatus === 'error' && (
             <span className="bad">용량 초과 — JSON으로 백업해 주세요</span>
           )}
+          <br />
+          탭을 닫거나 링크로 새로 들어오면 빈 화면으로 시작합니다. 작업을
+          보관하려면 JSON으로 내보내 주세요.
         </p>
         <div className="button-row">
           <button type="button" onClick={() => exportJson(data)}>

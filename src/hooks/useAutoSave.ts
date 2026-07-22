@@ -45,10 +45,20 @@ export function normalizePageData(raw: unknown): PageData {
   };
 }
 
-/** localStorage에서 복원한 초기값을 반환 (실패 시 기본값) */
+/**
+ * 초기값 반환.
+ * 저장은 sessionStorage(탭 세션 한정)에만 하므로, 링크로 새로 들어오면 항상 빈 화면.
+ * 같은 탭에서 새로고침한 경우에는 세션 데이터를 복원해 작업 손실을 막는다.
+ */
 export function loadInitialData(): PageData {
+  // 예전 버전이 localStorage에 남긴 데이터는 더 이상 사용하지 않으므로 정리
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 무시
+  }
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       if (parsed && (parsed.booksByType || Array.isArray(parsed.books))) {
@@ -61,7 +71,7 @@ export function loadInitialData(): PageData {
   return createDefaultData();
 }
 
-/** data 변경 시 0.5초 디바운스로 localStorage에 자동 저장 */
+/** data 변경 시 0.5초 디바운스로 sessionStorage에 자동 저장 (탭 세션 동안만 유지) */
 export function useAutoSave(data: PageData): 'saved' | 'saving' | 'error' {
   const [status, setStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const timer = useRef<number>();
@@ -71,10 +81,10 @@ export function useAutoSave(data: PageData): 'saved' | 'saving' | 'error' {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         setStatus('saved');
       } catch {
-        // 표지 이미지가 많아 용량(약 5MB)을 초과한 경우
+        // 표지 이미지가 많아 용량 한도를 초과한 경우
         setStatus('error');
       }
     }, 500);
