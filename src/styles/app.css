@@ -389,8 +389,9 @@ button.danger {
   font-size: 12px;
 }
 
-/* 표지 이미지 첨부 전 — 점선 박스 (표지 비율) */
-.cover-drop {
+/* 표지 이미지 첨부 전 — 점선 박스 (표지 비율)
+ * .field label(display:block)보다 우선하도록 선택자 특정도를 높임 */
+.field .cover-drop {
   display: flex;
   flex-direction: column;
   align-items: center;
