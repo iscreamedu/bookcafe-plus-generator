@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Book } from '../types';
-import { CATEGORIES, DEFAULT_COVER_TRANSFORM } from '../types';
+import { DEFAULT_COVER_TRANSFORM } from '../types';
 import { useOverflow } from '../hooks/useOverflow';
 import { assetPaths } from '../utils/assets';
 
@@ -22,13 +22,27 @@ export default function BookCard({ book, onUpdate }: Props) {
   const titleOverflow = useOverflow(titleRef, [book.title]);
   const descOverflow = useOverflow(descRef, [book.description]);
 
+  /** 카테고리 텍스트가 리본 영역을 넘는지 (flex 중앙정렬이라 별도 측정) */
+  const ribbonBoxRef = useRef<HTMLSpanElement>(null);
+  const ribbonTextRef = useRef<HTMLSpanElement>(null);
+  const [ribbonOverflow, setRibbonOverflow] = useState(false);
+  useEffect(() => {
+    const box = ribbonBoxRef.current;
+    const text = ribbonTextRef.current;
+    if (!box || !text) return;
+    const check = () =>
+      setRibbonOverflow(
+        text.scrollWidth > box.clientWidth + 1 ||
+          text.scrollHeight > box.clientHeight + 1,
+      );
+    check();
+    document.fonts?.ready.then(check).catch(() => {});
+  }, [book.category]);
+
   /** 업로드 이미지의 원본 비율 (로드 후 결정) */
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
 
   const t = book.coverTransform ?? DEFAULT_COVER_TRANSFORM;
-
-  const categoryLabel =
-    CATEGORIES.find((c) => c.id === book.category)?.label ?? book.category;
 
   /** 원본 비율을 유지한 채 프레임에 맞춘 기본 크기 (contain) */
   const baseSize = (() => {
@@ -92,11 +106,15 @@ export default function BookCard({ book, onUpdate }: Props) {
   return (
     <div className="pv-card">
       <img className="pv-card__bg" src={assetPaths.cardBox()} alt="" />
-      <img
-        className="pv-card__ribbon"
-        src={assetPaths.categoryLabel(book.category)}
-        alt={categoryLabel}
-      />
+      <div className="pv-card__ribbon">
+        <img src={assetPaths.categoryLabel()} alt="" />
+        <span
+          ref={ribbonBoxRef}
+          className={`pv-card__ribbon-text${ribbonOverflow ? ' is-overflow' : ''}`}
+        >
+          <span ref={ribbonTextRef}>{book.category}</span>
+        </span>
+      </div>
 
       <div className="pv-card__cover">
         {book.cover ? (
@@ -150,7 +168,7 @@ export default function BookCard({ book, onUpdate }: Props) {
         {book.description || '소개 문구를 입력해 주세요.'}
       </p>
 
-      {(titleOverflow || descOverflow) && (
+      {(titleOverflow || descOverflow || ribbonOverflow) && (
         <div className="pv-card__warn export-exclude" title="텍스트가 영역을 넘었습니다">
           ⚠ 텍스트 넘침
         </div>

@@ -17,7 +17,7 @@ npm run build   # 배포용 빌드 (dist/)
 
 1. **기본 설정** — 유형(초등/중등), 연도, 월, 권수(2~12권)를 선택합니다.
 2. **도서 입력** — 권수에 맞게 입력폼이 자동 생성됩니다.
-   - 카테고리(드롭다운 — 라벨 리본 이미지 선택), 표지 이미지(JPG/PNG/WEBP), 제목, 소개 문구
+   - 카테고리(직접 입력 — 라벨 리본에 표시), 표지 이미지(JPG/PNG/WEBP), 제목, 소개 문구
    - 각 도서는 ▲▼(순서 변경) / 복제 / 삭제가 가능합니다.
    - 소개 문구의 줄바꿈은 미리보기와 출력 이미지에 그대로 반영됩니다.
    - 텍스트가 카드 영역을 넘으면 미리보기에 빨간 점선과 `⚠ 텍스트 넘침` 경고가 표시됩니다.
@@ -56,9 +56,7 @@ public/assets/
 │   └── title-pill.png          # 제목 초록 필(743×67)
 ├── common/
 │   ├── card-box.png            # 카드 배경(book area, 스트록 포함 856×746)
-│   └── labels/                 # 카테고리 라벨 리본 (문구 포함, 143×167)
-│       ├── 창작동화.png · 과학.png · 생태환경.png · 역사.png
-│       └── 문학.png · 글쓰기논술.png · 세계명작.png
+│   └── label-blank.png         # 카테고리 라벨 리본 (빈 이미지, 143×167 — 문구는 CSS로 얹음)
 └── title/                      # 헤더 타이틀 아트 (높이 132px 기준)
     ├── 0.png ~ 9.png            # 숫자 낱자 — 권수에 맞게 자동 조합 (예: 12권 → 1+2)
     ├── 권의 신규도서를.png        # 숫자 뒤에 붙는 "권의 신규 도서를" 아트
@@ -69,13 +67,12 @@ public/assets/
 권수별 완성본을 따로 만들 필요가 없습니다. (이미지를 불러오지 못하면 텍스트로 자동 대체)
 낱자 겹침 정도는 [src/styles/preview.css](src/styles/preview.css)의 `--glyph-overlap` 값으로 조정합니다.
 
-카테고리는 입력 패널에서 **드롭다운으로 선택**하며, 선택한 라벨 이미지가 카드 리본에 그대로 표시됩니다.
-카테고리를 추가하려면 `labels/`에 PNG를 넣고 [src/types/index.ts](src/types/index.ts)의 `CATEGORIES` 목록에 한 줄 추가하면 됩니다.
+카테고리는 입력 패널에서 **직접 입력**하며, 빈 라벨 리본(`label-blank.png`) 위에 입력한 문구가 얹혀 표시됩니다.
+문구 스타일(a비타민 34px / #66340c / 흰색 4px 외곽선 40%)은 [src/styles/preview.css](src/styles/preview.css)의 `.pv-card__ribbon-text`에서 조정합니다.
 
 > 헤더 비주얼·홀수 권 캐릭터·푸터는 디자이너가 준 **통이미지**를 그대로 사용합니다.
 > 말풍선 문구는 통이미지에 포함되어 있으므로, 문구를 바꾸려면 `odd-figure.png`를 교체하세요.
 
-- `title/`에 `권수_N.png`가 있으면 헤더의 "N권의" 부분이 해당 이미지로 표시되고, **없으면 텍스트로 자동 생성**됩니다. (1~12권 이미지는 추후 추가 예정)
 - 초등/중등 색상(배경·리본 글자·푸터 등)은 [src/styles/preview.css](src/styles/preview.css)의
   `.pv-page--elementary` / `.pv-page--middle` CSS 변수에서 변경할 수 있습니다.
 
@@ -87,7 +84,8 @@ public/assets/
 |---|---|---|
 | 카드 제목 | 나눔스퀘어 네오 ExtraBold | 동일 (NanumSquareNeoTTF-dEb) |
 | 소개 문구 | 나눔스퀘어 네오 Bold | 동일 (NanumSquareNeoTTF-cBd) |
-| 헤더 타이틀·배지·리본·말풍선·푸터 | KoreanBTM 등 (유료) | **Jua로 대체** |
+| 카테고리 라벨 | a비타민 | 동일 (Vitamin.ttf) |
+| 헤더 배지·말풍선·푸터 | KoreanBTM 등 (유료) | **Jua로 대체** |
 
 유료 서체 파일을 보유하고 있다면 `public/fonts/`에 넣고
 [src/styles/fonts.css](src/styles/fonts.css)의 Jua 부분만 바꾸면 됩니다.

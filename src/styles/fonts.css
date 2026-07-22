@@ -21,3 +21,10 @@
   src: url('/fonts/Jua.ttf') format('truetype');
   font-display: swap;
 }
+
+/* 카테고리 라벨용 (a비타민) */
+@font-face {
+  font-family: 'Vitamin';
+  src: url('/fonts/Vitamin.ttf') format('truetype');
+  font-display: swap;
+}

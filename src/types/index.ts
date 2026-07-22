@@ -1,10 +1,7 @@
 /** 초등 / 중등 구분 */
 export type SchoolType = 'elementary' | 'middle';
 
-/**
- * 카테고리 = 라벨 이미지 파일명(assets/common/labels/{id}.png).
- * 새 카테고리를 추가하려면 라벨 PNG를 넣고 CATEGORIES에 한 줄 추가하면 됩니다.
- */
+/** 카테고리 = 라벨 리본에 표시할 자유 입력 텍스트 */
 export type Category = string;
 
 /** 표지 이미지의 프레임 내 배치 (스케일 배율 + 중심 기준 오프셋 px) */
@@ -52,25 +49,10 @@ export const SCHOOL_LABEL: Record<SchoolType, string> = {
   middle: '중등',
 };
 
-/** 카테고리 목록: id = 라벨 이미지 파일명, label = 드롭다운 표시명 */
-export const CATEGORIES: { id: Category; label: string }[] = [
-  { id: '창작동화', label: '창작동화' },
-  { id: '과학', label: '과학' },
-  { id: '생태환경', label: '생태/환경' },
-  { id: '역사', label: '역사' },
-  { id: '문학', label: '문학' },
-  { id: '글쓰기논술', label: '글쓰기/논술' },
-  { id: '세계명작', label: '세계명작' },
-];
+/** 새 도서의 기본 카테고리 (빈 값 → 입력 전 플레이스홀더 표시) */
+export const DEFAULT_CATEGORY: Category = '';
 
-export const DEFAULT_CATEGORY: Category = '창작동화';
-
-/**
- * 예전 데이터(자유 입력 텍스트)를 라벨 id로 정규화.
- * "생태/환경" → "생태환경" 처럼 슬래시만 제거해도 일치하면 인정합니다.
- */
+/** 카테고리 자유 입력값 정규화 (앞뒤 공백 제거) */
 export function normalizeCategory(raw: string): Category {
-  const stripped = (raw || '').replace(/[/\s]/g, '');
-  const hit = CATEGORIES.find((c) => c.id === stripped);
-  return hit ? hit.id : DEFAULT_CATEGORY;
+  return (raw ?? '').trim();
 }

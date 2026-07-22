@@ -19,9 +19,8 @@ export const assetPaths = {
   titleSuffix: () => `${BASE}/title/권의 신규도서를.png`,
   /** 헤더 "만나보세요!" 아트 */
   titleLine2: () => `${BASE}/title/만나보세요.png`,
-  /** 카테고리 라벨 리본 이미지 (문구 포함, 초등·중등 공통) */
-  categoryLabel: (categoryId: string) =>
-    `${BASE}/common/labels/${categoryId}.png`,
+  /** 카테고리 라벨 리본 (빈 이미지, 텍스트는 CSS로 얹음) */
+  categoryLabel: () => `${BASE}/common/label-blank.png`,
   /** 카드 배경 (book area, 스트록 포함) */
   cardBox: () => `${BASE}/common/card-box.png`,
 };

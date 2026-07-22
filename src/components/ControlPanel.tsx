@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Book, PageData, SchoolType } from '../types';
-import {
-  CATEGORIES,
-  MAX_BOOKS,
-  MIN_BOOKS,
-  SCHOOL_LABEL,
-  otherSchoolType,
-} from '../types';
+import { MAX_BOOKS, MIN_BOOKS, SCHOOL_LABEL, otherSchoolType } from '../types';
 import { emptyBook, newId, createDefaultData } from '../utils/sampleData';
 import { readCoverFile } from '../utils/imageFile';
 import { exportJson, importJson } from '../utils/exportImage';
+import { DotsIcon, CopyIcon, CloseIcon, TrashIcon } from './icons';
 
 interface Props {
   data: PageData;
@@ -33,6 +28,9 @@ export default function ControlPanel({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   /** 권수 입력값 (Enter/포커스 아웃 시에만 실제 반영) */
   const [countDraft, setCountDraft] = useState('');
+  /** 드래그 재정렬 상태 */
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   const type = data.schoolType;
   const other = otherSchoolType(type);
@@ -87,11 +85,13 @@ export default function ControlPanel({
     setCountDraft(String(clamped));
   };
 
-  const moveBook = (index: number, dir: -1 | 1) => {
-    const target = index + dir;
-    if (target < 0 || target >= books.length) return;
+  /** from 위치 도서를 to 위치로 이동 (드래그 재정렬) */
+  const moveBookTo = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= books.length || to >= books.length)
+      return;
     const next = [...books];
-    [next[index], next[target]] = [next[target], next[index]];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
     setBooks(next);
   };
 
@@ -195,7 +195,7 @@ export default function ControlPanel({
         <h2>기본 설정</h2>
 
         <div className="field">
-          <label>유형 (도서 목록은 초등/중등 각각 따로 저장됩니다)</label>
+          <label>유형</label>
           <div className="segmented">
             {(['elementary', 'middle'] as SchoolType[]).map((t) => (
               <button
@@ -263,77 +263,109 @@ export default function ControlPanel({
 
       {/* ── 도서 입력 ─────────────────────────── */}
       <section className="panel__section">
-        <h2>
-          {typeLabel} 도서 입력{' '}
-          <span className="panel__count">{books.length}권</span>
-        </h2>
-
         {books.map((book, i) => (
-          <fieldset className="book-form" key={book.id}>
-            <legend>
-              {String(i + 1).padStart(2, '0')}. {book.title || '제목 없음'}
-            </legend>
+          <div
+            className={`book-row${dragOverIndex === i ? ' is-drag-over' : ''}${
+              dragIndex === i ? ' is-dragging' : ''
+            }`}
+            key={book.id}
+            onDragOver={(e) => {
+              if (dragIndex === null) return;
+              e.preventDefault();
+              setDragOverIndex(i);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (dragIndex !== null) moveBookTo(dragIndex, i);
+              setDragIndex(null);
+              setDragOverIndex(null);
+            }}
+          >
+            {/* 드래그 핸들 (박스 바깥 왼쪽) */}
+            <button
+              type="button"
+              className="book-drag-handle"
+              draggable
+              title="드래그해서 순서 변경"
+              onDragStart={(e) => {
+                setDragIndex(i);
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+              onDragEnd={() => {
+                setDragIndex(null);
+                setDragOverIndex(null);
+              }}
+            >
+              <DotsIcon />
+            </button>
 
-            <div className="book-form__toolbar">
-              <label className="book-form__select" title={`${otherLabel} 복제 대상으로 선택`}>
-                <input
-                  type="checkbox"
-                  checked={selected.has(book.id)}
-                  onChange={() => toggleSelect(book.id)}
-                />
-              </label>
-              <div className="book-form__actions">
-                <button type="button" onClick={() => moveBook(i, -1)} disabled={i === 0} title="위로">
-                  ▲
-                </button>
-                <button
-                  type="button"
-                  onClick={() => moveBook(i, 1)}
-                  disabled={i === books.length - 1}
-                  title="아래로"
-                >
-                  ▼
-                </button>
-                <button
-                  type="button"
-                  onClick={() => duplicateBook(i)}
-                  disabled={books.length >= MAX_BOOKS}
-                >
-                  복제
-                </button>
-                <button
-                  type="button"
-                  className="danger"
-                  onClick={() => deleteBook(i)}
-                  disabled={books.length <= MIN_BOOKS}
-                >
-                  삭제
-                </button>
+            <fieldset className="book-form">
+              <div className="book-form__head">
+                <label className="book-form__select" title={`${otherLabel} 복제 대상으로 선택`}>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(book.id)}
+                    onChange={() => toggleSelect(book.id)}
+                  />
+                  <span className="book-form__no">
+                    {String(i + 1).padStart(2, '0')}. {book.title || '제목 없음'}
+                  </span>
+                </label>
+                <div className="book-form__actions">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => duplicateBook(i)}
+                    disabled={books.length >= MAX_BOOKS}
+                    title="복제"
+                  >
+                    <CopyIcon />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => deleteBook(i)}
+                    disabled={books.length <= MIN_BOOKS}
+                    title="삭제"
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div className="field">
-              <label>카테고리</label>
-              <select
-                value={book.category}
-                onChange={(e) => updateBook(book.id, { category: e.target.value })}
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label>표지 이미지 (JPG/PNG/WEBP)</label>
-              <div className="cover-field">
-                {book.cover && <img className="cover-thumb" src={book.cover} alt="" />}
+              {/* 1) 표지 이미지 */}
+              <div className="field">
+                <label>표지 이미지</label>
                 {book.cover ? (
-                  /* 첨부 후에는 "선택된 파일 없음" 텍스트가 없는 버튼형으로 */
-                  <label className="file-btn">
-                    파일 변경
+                  <div className="cover-box">
+                    <label className="cover-box__img" title="클릭하면 이미지 변경">
+                      <img src={book.cover} alt="" />
+                      <span className="cover-box__overlay">이미지 변경</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden
+                        onChange={(e) => {
+                          handleCover(book.id, e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="cover-box__del"
+                      title="이미지 삭제"
+                      onClick={() =>
+                        updateBook(book.id, { cover: null, coverTransform: undefined })
+                      }
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="cover-drop" title="이미지 선택">
+                    <span className="cover-drop__title">파일 선택</span>
+                    <span className="cover-drop__hint">(jpg/png/webp)</span>
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -344,65 +376,55 @@ export default function ControlPanel({
                       }}
                     />
                   </label>
-                ) : (
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => {
-                      handleCover(book.id, e.target.files?.[0]);
-                      e.target.value = '';
-                    }}
-                  />
                 )}
                 {book.cover && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateBook(book.id, { coverTransform: { scale: 1, x: 0, y: 0 } })
-                      }
-                      title="표지 위치/크기를 처음 상태로 되돌립니다"
-                    >
-                      위치 초기화
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
-                      onClick={() => updateBook(book.id, { cover: null, coverTransform: undefined })}
-                    >
-                      제거
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    className="cover-reset"
+                    onClick={() =>
+                      updateBook(book.id, { coverTransform: { scale: 1, x: 0, y: 0 } })
+                    }
+                    title="미리보기에서 조정한 표지 위치/크기를 초기화"
+                  >
+                    표지 위치·크기 초기화
+                  </button>
                 )}
               </div>
-              {book.cover && (
-                <p className="panel__hint">
-                  미리보기에서 표지를 드래그하면 위치, 모서리 앵커를 드래그하면
-                  크기를 조정할 수 있어요.
-                </p>
-              )}
-            </div>
 
-            <div className="field">
-              <label>제목</label>
-              <input
-                type="text"
-                value={book.title}
-                placeholder="도서 제목을 입력해주세요."
-                onChange={(e) => updateBook(book.id, { title: e.target.value })}
-              />
-            </div>
+              {/* 2) 카테고리 */}
+              <div className="field">
+                <label>카테고리</label>
+                <textarea
+                  rows={2}
+                  value={book.category}
+                  placeholder={'카테고리를 입력해주세요.\n줄바꿈은 그대로 미리보기에 반영됩니다.'}
+                  onChange={(e) => updateBook(book.id, { category: e.target.value })}
+                />
+              </div>
 
-            <div className="field">
-              <label>소개 문구</label>
-              <textarea
-                rows={3}
-                value={book.description}
-                placeholder={'도서 소개 문구를 입력해주세요.\n줄바꿈은 그대로 미리보기에 반영됩니다.'}
-                onChange={(e) => updateBook(book.id, { description: e.target.value })}
-              />
-            </div>
-          </fieldset>
+              {/* 3) 제목 */}
+              <div className="field">
+                <label>제목</label>
+                <input
+                  type="text"
+                  value={book.title}
+                  placeholder="도서 제목을 입력해주세요."
+                  onChange={(e) => updateBook(book.id, { title: e.target.value })}
+                />
+              </div>
+
+              {/* 4) 소개 문구 */}
+              <div className="field">
+                <label>소개 문구</label>
+                <textarea
+                  rows={3}
+                  value={book.description}
+                  placeholder={'도서 소개 문구를 입력해주세요.\n줄바꿈은 그대로 미리보기에 반영됩니다.'}
+                  onChange={(e) => updateBook(book.id, { description: e.target.value })}
+                />
+              </div>
+            </fieldset>
+          </div>
         ))}
 
         {/* 초등 ↔ 중등 복제 */}

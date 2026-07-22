@@ -138,43 +138,110 @@ body {
   color: #fff;
 }
 
-/* 도서 입력 폼 */
-.book-form {
-  border: 1px solid #dee2e6;
-  border-radius: 10px;
-  padding: 12px;
+/* 도서 입력 행 = 드래그 핸들(바깥) + 폼 박스 */
+.book-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   margin: 0 0 14px;
 }
 
-.book-form legend {
-  font-weight: bold;
-  font-size: 13px;
-  padding: 0 6px;
-  max-width: 240px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.book-row.is-drag-over .book-form {
+  border-color: #23a24d;
+  box-shadow: 0 0 0 2px rgba(35, 162, 77, 0.25);
 }
 
-.book-form__toolbar {
+.book-row.is-dragging {
+  opacity: 0.5;
+}
+
+/* 드래그 핸들 (박스 왼쪽 바깥) */
+.book-drag-handle {
+  flex-shrink: 0;
+  margin-top: 12px;
+  padding: 6px 2px;
+  border: none;
+  background: none;
+  color: #adb5bd;
+  cursor: grab;
+  border-radius: 6px;
+}
+
+.book-drag-handle:hover {
+  color: #495057;
+  background: #f1f3f5;
+}
+
+.book-drag-handle:active {
+  cursor: grabbing;
+}
+
+/* 도서 입력 폼 */
+.book-form {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  padding: 14px;
+  margin: 0;
+}
+
+/* 헤더: 체크박스+번호(좌) / 복제·삭제 아이콘(우) */
+.book-form__head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .book-form__select {
   display: flex;
   align-items: center;
+  gap: 8px;
   cursor: pointer;
   user-select: none;
+  min-width: 0;
 }
 
-/* 이동/복제/삭제 버튼 그룹 — 툴바 우측 정렬 */
+.book-form__select input {
+  flex-shrink: 0;
+}
+
+.book-form__no {
+  font-weight: bold;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .book-form__actions {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   margin-left: auto;
+}
+
+/* 아이콘 버튼 (복제/삭제) */
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  background: #fff;
+  color: #495057;
+  cursor: pointer;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: #f1f3f5;
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .copy-row {
@@ -217,10 +284,7 @@ body {
   font-size: 12.5px;
 }
 
-.book-form__toolbar button,
-.button-row button,
-.cover-field button,
-.cover-field .file-btn {
+.button-row button {
   padding: 5px 10px;
   border: 1px solid #ced4da;
   border-radius: 6px;
@@ -230,16 +294,8 @@ body {
   cursor: pointer;
 }
 
-.book-form__toolbar button:hover:not(:disabled),
-.button-row button:hover,
-.cover-field button:hover,
-.cover-field .file-btn:hover {
+.button-row button:hover {
   background: #e9ecef;
-}
-
-.book-form__toolbar button:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 button.danger {
@@ -247,24 +303,122 @@ button.danger {
   border-color: #ffc9c9;
 }
 
-.cover-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* ── 표지 이미지 (첨부 후) ─────────────────────── */
+.cover-box {
+  position: relative;
+  width: 150px;
 }
 
-.cover-field input[type='file'] {
-  flex: 1;
-  min-width: 0;
+.cover-box__img {
+  position: relative;
+  display: block;
+  width: 150px;
+  height: 205px; /* 표지 비율 243:333 ≈ 0.73 */
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #f1f3f5;
+}
+
+.cover-box__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 마우스 호버 시 오버레이 + "이미지 변경" */
+.cover-box__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 14px;
+  font-weight: bold;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.cover-box__img:hover .cover-box__overlay {
+  opacity: 1;
+}
+
+/* 이미지 삭제 (우측 상단 아이콘) */
+.cover-box__del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #495057;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.cover-box__del:hover {
+  background: #fff;
+  color: #c92a2a;
+}
+
+.cover-reset {
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #f8f9fa;
+  font: inherit;
+  font-size: 11px;
+  color: #868e96;
+  cursor: pointer;
+}
+
+.cover-reset:hover {
+  background: #e9ecef;
+}
+
+.field input[type='file'] {
   font-size: 12px;
 }
 
-.cover-thumb {
-  width: 36px;
-  height: 48px;
-  object-fit: contain;
-  background: #f1f3f5;
-  border-radius: 4px;
+/* 표지 이미지 첨부 전 — 점선 박스 (표지 비율) */
+.cover-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 150px;
+  height: 205px;
+  border: 2px dashed #ced4da;
+  border-radius: 8px;
+  background: #fafbfc;
+  cursor: pointer;
+  text-align: center;
+}
+
+.cover-drop:hover {
+  border-color: #23a24d;
+  background: #f4fbf6;
+}
+
+.cover-drop__title {
+  font-size: 15px;
+  font-weight: bold;
+  color: #495057;
+}
+
+.cover-drop__hint {
+  font-size: 12px;
+  color: #adb5bd;
 }
 
 .button-row {

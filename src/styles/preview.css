@@ -166,6 +166,51 @@
   height: 167px;
 }
 
+.pv-card__ribbon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 카테고리 텍스트 — 리본 노란 본체(접힘 제외) 영역 중앙에 배치.
+ * 스타일: a비타민 34px / #66340c / 흰색 4px 외곽선(불투명도 40%) */
+.pv-card__ribbon-text {
+  position: absolute;
+  left: 0;
+  right: 9px; /* 우상단 접힘 삼각형(~9px) 제외 → 노란 리본 본체(0~134) 기준 중앙 */
+  top: 0;
+  height: 132px; /* 아래 ~35px 접힘부 제외 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  box-sizing: border-box;
+}
+
+.pv-card__ribbon-text > span {
+  text-align: center;
+  font-family: 'Vitamin', 'Malgun Gothic', sans-serif;
+  font-size: 34px;
+  line-height: 1.08;
+  letter-spacing: -0.025em; /* PSD 자간 -25 */
+  color: #66340c;
+  /* 입력한 줄바꿈만 적용, 자동 줄바꿈은 하지 않음 (넘치면 경고 표시) */
+  white-space: pre;
+  /* 외곽선 4px(흰색, 40%)이 글자 바깥으로만 보이도록 stroke를 먼저 칠함 */
+  -webkit-text-stroke: 8px rgba(255, 255, 255, 0.4);
+  paint-order: stroke fill;
+}
+
+/* 리본 텍스트가 영역을 넘으면 경고 표시 (JPG 저장 시 제거) */
+.pv-card__ribbon-text.is-overflow {
+  outline: 4px dashed #fa5252;
+}
+
+.pv-page.is-exporting .pv-card__ribbon-text.is-overflow {
+  outline: none;
+}
+
 /* 표지 — 카드 기준 300,59 243x333 */
 .pv-card__cover {
   position: absolute;
