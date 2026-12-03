@@ -1,30 +1,28 @@
-/* PSD 원본 서체
- * - 카드 제목: NanumSquareNeoTTF-dEb (ExtraBold)
- * - 소개 문구: NanumSquareNeoTTF-cBd (Bold)
- * - 타이틀/리본/말풍선/푸터: KoreanBTM 등 유료 서체 → 무료 대체 'Jua'
- *   (해당 서체 보유 시 public/fonts에 넣고 아래 Jua 부분만 바꾸면 됩니다)
+/* 미리보기/내보내기용 서체 — 저장소에는 폰트 파일을 올리지 않습니다.
+ * 사용자 PC에 설치된 서체를 이름으로 불러옵니다 (설치 방법: 상단 '사용법' → '서체 설치').
+ *  - 카드 제목: 나눔스퀘어 네오 ExtraBold / 소개 문구: 나눔스퀘어 네오 Bold
+ *  - 타이틀·리본·말풍선: Jua
+ *  - 카테고리 라벨: KoreanBTM(유료) — 미설치 시 맑은 고딕으로 대체
  */
 @font-face {
   font-family: 'NanumSquareNeoBold';
-  src: url('/fonts/NanumSquareNeoTTF-cBd.woff') format('woff');
-  font-display: swap;
+  src: local('NanumSquare Neo TTF Bold'), local('NanumSquareNeoTTF-cBd'),
+    local('NanumSquare Neo Bold'), local('NanumSquareNeo-Bold'), local('나눔스퀘어 네오 Bold');
 }
 
 @font-face {
   font-family: 'NanumSquareNeoExtraBold';
-  src: url('/fonts/NanumSquareNeoTTF-dEb.woff') format('woff');
-  font-display: swap;
+  src: local('NanumSquare Neo TTF ExtraBold'), local('NanumSquareNeoTTF-dEb'),
+    local('NanumSquare Neo ExtraBold'), local('NanumSquareNeo-ExtraBold'),
+    local('나눔스퀘어 네오 ExtraBold');
 }
 
 @font-face {
   font-family: 'Jua';
-  src: url('/fonts/Jua.ttf') format('truetype');
-  font-display: swap;
+  src: local('Jua'), local('Jua Regular'), local('Jua-Regular');
 }
 
-/* 카테고리 라벨용 (a비타민) */
 @font-face {
   font-family: 'Vitamin';
-  src: url('/fonts/Vitamin.ttf') format('truetype');
-  font-display: swap;
+  src: local('KoreanBTM-R'), local('KoreanBTMR'), local('KoreanBTM'), local('Korean BTM');
 }

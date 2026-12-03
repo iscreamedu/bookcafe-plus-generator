@@ -10,7 +10,7 @@
   position: relative;
   width: 1920px;
   background: var(--body-bg);
-  font-family: 'NanumSquareNeoBold', 'Malgun Gothic', sans-serif;
+  font-family: 'NanumSquareNeoBold', 'NanumSquare Neo TTF Bold', 'Malgun Gothic', sans-serif;
   overflow: hidden;
 }
 
@@ -317,7 +317,7 @@
   justify-content: center;
   padding: 0 24px;
   box-sizing: border-box;
-  font-family: 'NanumSquareNeoExtraBold', 'Malgun Gothic', sans-serif;
+  font-family: 'NanumSquareNeoExtraBold', 'NanumSquare Neo TTF ExtraBold', 'Malgun Gothic', sans-serif;
   font-size: 38px;
   letter-spacing: -0.025em;
   color: #ffffff;
@@ -337,7 +337,7 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  font-family: 'NanumSquareNeoBold', 'Malgun Gothic', sans-serif;
+  font-family: 'NanumSquareNeoBold', 'NanumSquare Neo TTF Bold', 'Malgun Gothic', sans-serif;
   font-size: 34px;
   line-height: 48px;
   letter-spacing: -0.025em;
