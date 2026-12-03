@@ -1,3 +1,4 @@
+import JSZip from 'jszip';
 import { toJpeg } from 'html-to-image';
 import type { PageData, SchoolType } from '../types';
 import { SCHOOL_LABEL } from '../types';
@@ -131,4 +132,29 @@ export function importJson(file: File): Promise<PageData> {
     reader.onerror = () => reject(reader.error);
     reader.readAsText(file);
   });
+}
+
+/** 이미지(JPG dataURL)들과 작업파일(JSON)을 하나의 ZIP Blob으로 묶는다. */
+export async function buildExportZip(
+  images: { name: string; dataUrl: string }[],
+  json: { name: string; text: string },
+): Promise<Blob> {
+  const zip = new JSZip();
+  images.forEach((img) => {
+    zip.file(img.name, img.dataUrl.slice(img.dataUrl.indexOf(',') + 1), { base64: true });
+  });
+  zip.file(json.name, json.text);
+  return zip.generateAsync({ type: 'blob', compression: 'STORE' });
+}
+
+/** Blob 하나를 지정 파일명으로 저장 */
+export function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
