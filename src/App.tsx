@@ -4,6 +4,7 @@ import { SCHOOL_LABEL } from './types';
 import ControlPanel from './components/ControlPanel';
 import Modal from './components/Modal';
 import Preview, { PAGE_WIDTH } from './components/Preview';
+import HelpDialog from './components/HelpDialog';
 import TopBar from './components/TopBar';
 import { MinusIcon, PlusIcon } from './components/icons';
 import { loadInitialData, useAutoSave } from './hooks/useAutoSave';
@@ -13,12 +14,11 @@ import {
   buildImageBaseName,
   buildJsonBaseName,
   buildJsonString,
-  downloadSequentially,
-  jsonToUrl,
+  buildExportZip,
+  downloadBlob,
   measureExportHeight,
   renderJpegDataUrl,
   waitForAssets,
-  type DownloadItem,
 } from './utils/exportImage';
 import { bookHasContent } from './utils/sampleData';
 
@@ -35,6 +35,7 @@ const labelOf = (types: SchoolType[]) => types.map((t) => SCHOOL_LABEL[t]).join(
 export default function App() {
   const [data, setData] = useState<PageData>(loadInitialData);
   const [zoom, setZoom] = useState<number>(ZOOM_DEFAULT);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   /** 내보내기 중 화면 밖에서 렌더링할 유형 */
   const [exportTypes, setExportTypes] = useState<SchoolType[] | null>(null);
@@ -88,24 +89,26 @@ export default function App() {
     try {
       // 화면 밖 렌더링이 반영되고 이미지·폰트가 준비될 때까지 대기
       await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      const items: DownloadItem[] = [];
+      const images: { name: string; dataUrl: string }[] = [];
       for (const t of types) {
         const node = stageRefs.current[t];
         if (!node) throw new Error(`${SCHOOL_LABEL[t]} 렌더링 노드를 찾을 수 없습니다.`);
         await waitForAssets(node);
-        items.push({
+        images.push({
           name: `${buildImageBaseName(data, t)}.jpg`,
-          href: await renderJpegDataUrl(node),
+          dataUrl: await renderJpegDataUrl(node),
         });
       }
-      const jsonUrl = jsonToUrl(buildJsonString(data, types));
-      items.push({ name: `${buildJsonBaseName(data, types)}.json`, href: jsonUrl });
-
-      await downloadSequentially(items);
-      window.setTimeout(() => URL.revokeObjectURL(jsonUrl), 10_000);
+      const jsonName = `${buildJsonBaseName(data, types)}.json`;
+      const zip = await buildExportZip(images, {
+        name: jsonName,
+        text: buildJsonString(data, types),
+      });
+      const zipName = `${buildJsonBaseName(data, types)}.zip`;
+      downloadBlob(zip, zipName);
       notify(
         'info',
-        `이미지 내보내기 완료: ${labelOf(types)} 이미지 ${types.length}장 + 작업파일(JSON) 1개를 저장했습니다.`,
+        `이미지 내보내기 완료: ${labelOf(types)} 이미지 ${types.length}장 + 작업파일(JSON) 1개를 ZIP(${zipName})으로 저장했습니다.`,
       );
     } catch (e) {
       console.error(e);
@@ -142,13 +145,19 @@ export default function App() {
         onExport={handleExport}
         busy={!!importers.busy}
         exporting={exporting}
+        pptDone={importers.pptDone}
+        imagesDone={importers.imagesDone}
+        onHelp={() => setHelpOpen(true)}
       />
       {importers.inputs}
 
       <div className="layout">
         <ControlPanel
           data={data}
-          onChange={setData}
+          onChange={(d) => {
+            setData(d);
+          }}
+          onReset={importers.resetDone}
           notify={notify}
           notices={notices}
           onDismissNotice={dismiss}
@@ -214,6 +223,7 @@ export default function App() {
       )}
 
       {importers.dialogs}
+      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
 
       {confirm && (
         <Modal
@@ -238,7 +248,7 @@ export default function App() {
             <b>{labelOf(confirm.missing)}</b> 입력 데이터가 없습니다.
             <br />
             계속 저장하면 입력 데이터가 있는 <b>{labelOf(confirm.types)}</b> 이미지 1장과{' '}
-            {labelOf(confirm.types)} 내용만 담긴 작업파일(JSON)만 저장됩니다.
+            {labelOf(confirm.types)} 내용만 담긴 작업파일(JSON)이 ZIP 파일 하나로 저장됩니다.
           </p>
         </Modal>
       )}
