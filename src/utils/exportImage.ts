@@ -67,7 +67,10 @@ export function measureExportHeight(node: HTMLElement): number {
  * 페이지 노드(헤더~푸터 전체)를 JPG로 렌더링해 data URL로 반환.
  * 줌 배율과 무관하게 항상 PSD 원본 크기(가로 1920px)로 출력합니다.
  */
-export async function renderJpegDataUrl(node: HTMLElement): Promise<string> {
+export async function renderJpegDataUrl(
+  node: HTMLElement,
+  fontEmbedCSS?: string,
+): Promise<string> {
   // 넘침 경고 표시(빨간 점선 등)를 출력물에서 제거
   node.classList.add('is-exporting');
   try {
@@ -79,6 +82,7 @@ export async function renderJpegDataUrl(node: HTMLElement): Promise<string> {
     return await toJpeg(node, {
       quality: 0.95,
       pixelRatio: 1,
+      ...(fontEmbedCSS ? { fontEmbedCSS } : {}),
       width: PAGE_WIDTH,
       height: exportHeight,
       // 경고 배지 등 화면 전용 요소는 출력에서 제외
@@ -166,4 +170,53 @@ export async function downloadFontPack(): Promise<void> {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   downloadBlob(new Blob([bytes], { type: 'application/zip' }), '북카페플러스_사용폰트.zip');
+}
+
+/* ── 설치된 폰트를 이미지 저장에 포함 ─────────────────────────
+ * 이미지는 SVG로 그려지는데, 이 안에서는 페이지의 @font-face(local) 별칭이 통하지 않아
+ * 설치 폰트가 적용되지 않을 수 있다. Chrome의 '로컬 폰트 접근'으로 설치된 폰트 파일을
+ * 읽어 별칭(@font-face)으로 직접 포함시킨다. (처음 한 번 권한 허용 필요 · 폰트는 PC 밖으로 나가지 않음)
+ */
+const LOCAL_FONTS: { family: string; weight: number; ps: string[] }[] = [
+  { family: 'NanumSquareNeoBold', weight: 400, ps: ['NanumSquareNeoTTF-cBd'] },
+  { family: 'NanumSquareNeoExtraBold', weight: 400, ps: ['NanumSquareNeoTTF-dEb'] },
+  { family: 'Jua', weight: 400, ps: ['Jua-Regular', 'Jua'] },
+  { family: 'Vitamin', weight: 400, ps: ['KoreanBTM-R'] },
+];
+
+let fontCssCache: string | undefined;
+
+const blobToDataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+
+export async function buildLocalFontCss(): Promise<string | undefined> {
+  if (fontCssCache) return fontCssCache;
+  const query = (window as unknown as {
+    queryLocalFonts?: (o?: { postscriptNames?: string[] }) => Promise<
+      { postscriptName: string; blob: () => Promise<Blob> }[]
+    >;
+  }).queryLocalFonts;
+  if (!query) return undefined;
+  try {
+    const faces = await query.call(window, {
+      postscriptNames: LOCAL_FONTS.flatMap((f) => f.ps),
+    });
+    let css = '';
+    for (const f of LOCAL_FONTS) {
+      const face = faces.find((x) => f.ps.includes(x.postscriptName));
+      if (!face) continue;
+      const url = await blobToDataUrl(await face.blob());
+      css += `@font-face{font-family:'${f.family}';font-weight:${f.weight};src:url(${url});}\n`;
+    }
+    if (css) fontCssCache = css;
+    return css || undefined;
+  } catch (e) {
+    console.warn('로컬 폰트 접근 불가 → 시스템 폰트 이름으로 대체', e);
+    return undefined;
+  }
 }

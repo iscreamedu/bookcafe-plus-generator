@@ -15,6 +15,7 @@ import {
   buildJsonBaseName,
   buildJsonString,
   buildExportZip,
+  buildLocalFontCss,
   downloadBlob,
   measureExportHeight,
   renderJpegDataUrl,
@@ -87,6 +88,8 @@ export default function App() {
     setExporting(true);
     setExportTypes(types);
     try {
+      // 설치 폰트 포함 (사용자 클릭 직후 호출해야 권한 창이 뜸)
+      const fontCss = await buildLocalFontCss();
       // 화면 밖 렌더링이 반영되고 이미지·폰트가 준비될 때까지 대기
       await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
       const images: { name: string; dataUrl: string }[] = [];
@@ -96,7 +99,7 @@ export default function App() {
         await waitForAssets(node);
         images.push({
           name: `${buildImageBaseName(data, t)}.jpg`,
-          dataUrl: await renderJpegDataUrl(node),
+          dataUrl: await renderJpegDataUrl(node, fontCss),
         });
       }
       const jsonName = `${buildJsonBaseName(data, types)}.json`;
