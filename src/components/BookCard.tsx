@@ -104,7 +104,7 @@ export default function BookCard({ book, onUpdate }: Props) {
   };
 
   return (
-    <div className="pv-card">
+    <div className="pv-card" data-book-id={book.id}>
       <img className="pv-card__bg" src={assetPaths.cardBox()} alt="" />
       <div className="pv-card__ribbon">
         <img src={assetPaths.categoryLabel()} alt="" />

@@ -4,11 +4,19 @@ import { MAX_BOOKS, MIN_BOOKS, SCHOOL_LABEL, otherSchoolType } from '../types';
 import { emptyBook, newId, createDefaultData } from '../utils/sampleData';
 import { readCoverFile } from '../utils/imageFile';
 import { exportJson, importJson } from '../utils/exportImage';
+import { parsePptx, type PptImportResult } from '../utils/pptImport';
+import { applyPptPlan, planPptImport, type PptApplyMode, type PptPlan } from '../utils/pptApply';
+import { naturalCompare } from '../utils/coverMatch';
+import type { CheckIssue } from '../utils/checkBooks';
 import { DotsIcon, CopyIcon, CloseIcon, TrashIcon } from './icons';
+import CheckPanel from './CheckPanel';
+import PptImportDialog from './PptImportDialog';
+import CoverBatchDialog, { type BatchFile } from './CoverBatchDialog';
 
 interface Props {
   data: PageData;
   onChange: (next: PageData) => void;
+  onExportZip: () => void;
   onExportJpeg: () => void;
   exporting: boolean;
   saveStatus: 'saved' | 'saving' | 'error';
@@ -17,13 +25,28 @@ interface Props {
 export default function ControlPanel({
   data,
   onChange,
+  onExportZip,
   onExportJpeg,
   exporting,
   saveStatus,
 }: Props) {
   const jsonInputRef = useRef<HTMLInputElement>(null);
+  const pptInputRef = useRef<HTMLInputElement>(null);
+  const batchInputRef = useRef<HTMLInputElement>(null);
+  /** PPT 불러오기: 파싱 결과 미리보기 창 */
+  const [ppt, setPpt] = useState<{
+    fileName: string;
+    result: PptImportResult;
+    plan: PptPlan;
+  } | null>(null);
+  /** 표지 일괄 추가: 읽어 둔 이미지 목록 창 */
+  const [batch, setBatch] = useState<{ files: BatchFile[]; errors: string[] } | null>(null);
+  /** 시간이 걸리는 작업 표시 문구 */
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 자료 불러오기(PPT·표지) 결과 안내 */
+  const [loadNotice, setLoadNotice] = useState<string | null>(null);
   /** 초등/중등 복제 대상으로 체크된 도서 id 목록 */
   const [selected, setSelected] = useState<Set<string>>(new Set());
   /** 권수 입력값 (Enter/포커스 아웃 시에만 실제 반영) */
@@ -180,7 +203,135 @@ export default function ControlPanel({
     }
   };
 
+  /** PPT 선택 → 파싱 → 적용 전 미리보기 창 */
+  const handlePptFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (/\.ppt$/i.test(file.name)) {
+      setError('구형 .ppt 파일은 지원하지 않습니다. PowerPoint에서 .pptx로 저장한 뒤 올려 주세요.');
+      return;
+    }
+    try {
+      setError(null);
+      setLoadNotice(null);
+      setBusy('PPT를 읽는 중…');
+      const result = await parsePptx(file);
+      setPpt({ fileName: file.name, result, plan: planPptImport(result, type) });
+    } catch (e) {
+      console.error(e);
+      setError('PPT 파일을 읽을 수 없습니다. 손상되지 않은 .pptx 파일인지 확인해 주세요.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const applyPpt = (mode: PptApplyMode) => {
+    if (!ppt) return;
+    const next = applyPptPlan(data, ppt.result, ppt.plan, mode);
+    // 현재 유형은 PPT에 없고 다른 유형만 있다면 그쪽 화면으로 전환
+    if (!ppt.plan[type] && ppt.plan[other]) next.schoolType = other;
+    onChange(next);
+    const parts = (['elementary', 'middle'] as SchoolType[])
+      .filter((t) => ppt.plan[t])
+      .map((t) => `${SCHOOL_LABEL[t]} ${ppt.plan[t]!.length}권`);
+    setLoadNotice(`PPT 내용을 반영했습니다: ${parts.join(', ')}`);
+    setPpt(null);
+  };
+
+  /** 원본 표지 여러 장 선택 → 읽기 → 배정 확인 창 */
+  const handleBatchFiles = async (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+    const files = Array.from(list);
+    setError(null);
+    setLoadNotice(null);
+    setBusy(`표지 이미지 ${files.length}개를 읽는 중…`);
+    try {
+      const read = await Promise.all(
+        files.map(async (f) => {
+          try {
+            return { name: f.name, dataUrl: await readCoverFile(f) } as BatchFile;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const ok = read
+        .filter((r): r is BatchFile => r !== null)
+        .sort((a, b) => naturalCompare(a.name, b.name));
+      const errors = files
+        .filter((_, i) => read[i] === null)
+        .map((f) => `${f.name}: 읽을 수 없는 파일입니다. (JPG/PNG/WEBP만 가능)`);
+      if (ok.length === 0) {
+        setError(errors[0] ?? '이미지를 읽을 수 없습니다.');
+        return;
+      }
+      setBatch({ files: ok, errors });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const applyBatch = (map: Record<string, string>, alsoOther: boolean) => {
+    const titleOf = new Map(books.map((b) => [b.id, b.title.trim()]));
+    const nextBooks = books.map((b) =>
+      map[b.id] ? { ...b, cover: map[b.id], coverTransform: undefined } : b,
+    );
+    let nextOther = data.booksByType[other];
+    if (alsoOther) {
+      const byTitle = new Map<string, string>();
+      Object.entries(map).forEach(([id, url]) => {
+        const t = titleOf.get(id);
+        if (t) byTitle.set(t, url);
+      });
+      nextOther = nextOther.map((o) => {
+        const t = o.title.trim();
+        return t && byTitle.has(t)
+          ? { ...o, cover: byTitle.get(t)!, coverTransform: undefined }
+          : o;
+      });
+    }
+    onChange({
+      ...data,
+      booksByType: { ...data.booksByType, [type]: nextBooks, [other]: nextOther },
+    });
+    setLoadNotice(`표지 ${Object.keys(map).length}권을 교체했습니다.`);
+    setBatch(null);
+  };
+
+  /** 점검 결과 → 입력칸/미리보기 위치로 이동 + 잠깐 강조 */
+  const locate = (issue: CheckIssue) => {
+    const flash = (el: Element | null, cls: string) => {
+      if (!el) return;
+      el.classList.add(cls);
+      window.setTimeout(() => el.classList.remove(cls), 1800);
+    };
+    const go = () => {
+      const el = document.getElementById(`bf-${issue.bookId}-${issue.field}`);
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        (el as HTMLInputElement).focus?.({ preventScroll: true });
+        flash(el.closest('.field') ?? el, 'is-flash');
+      }
+      const card = document.querySelector(
+        `.pv-grid .pv-card[data-book-id="${issue.bookId}"]`,
+      );
+      if (card) {
+        card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        flash(card, 'pv-flash');
+      }
+    };
+    if (issue.schoolType !== data.schoolType) {
+      update({ schoolType: issue.schoolType });
+      window.setTimeout(go, 200);
+    } else {
+      go();
+    }
+  };
+
   const isOdd = books.length % 2 === 1;
+  const otherBooks = data.booksByType[other];
+  const otherMatchCount = books.filter(
+    (b) => b.title.trim() && otherBooks.some((o) => o.title.trim() === b.title.trim()),
+  ).length;
 
   return (
     <aside className="panel">
@@ -189,6 +340,44 @@ export default function ControlPanel({
       </h1>
 
       {error && <p className="panel__error">{error}</p>}
+
+      {/* ── 자료 불러오기 ─────────────────────── */}
+      <section className="panel__section">
+        <h2>자료 불러오기</h2>
+        <div className="load-buttons">
+          <button type="button" onClick={() => pptInputRef.current?.click()} disabled={!!busy}>
+            PPT 불러오기
+            <small>기획 PPT의 월·도서 내용 반영</small>
+          </button>
+          <button type="button" onClick={() => batchInputRef.current?.click()} disabled={!!busy}>
+            원본 표지 일괄 추가
+            <small>{typeLabel} 도서 표지를 한 번에 교체</small>
+          </button>
+        </div>
+        <input
+          ref={pptInputRef}
+          type="file"
+          accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+          hidden
+          onChange={(e) => {
+            handlePptFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        <input
+          ref={batchInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          hidden
+          onChange={(e) => {
+            handleBatchFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+        {busy && <p className="panel__hint">{busy}</p>}
+        {loadNotice && <p className="panel__notice">{loadNotice}</p>}
+      </section>
 
       {/* ── 기본 설정 ─────────────────────────── */}
       <section className="panel__section">
@@ -334,7 +523,7 @@ export default function ControlPanel({
               </div>
 
               {/* 1) 표지 이미지 */}
-              <div className="field">
+              <div className="field" id={`bf-${book.id}-cover`}>
                 <label>표지 이미지</label>
                 {book.cover ? (
                   <div className="cover-box">
@@ -395,6 +584,7 @@ export default function ControlPanel({
               <div className="field">
                 <label>카테고리</label>
                 <textarea
+                  id={`bf-${book.id}-category`}
                   rows={2}
                   value={book.category}
                   placeholder={'카테고리를 입력해주세요.\n줄바꿈은 그대로 미리보기에 반영됩니다.'}
@@ -406,6 +596,7 @@ export default function ControlPanel({
               <div className="field">
                 <label>제목</label>
                 <input
+                  id={`bf-${book.id}-title`}
                   type="text"
                   value={book.title}
                   placeholder="도서 제목을 입력해주세요."
@@ -417,6 +608,7 @@ export default function ControlPanel({
               <div className="field">
                 <label>소개 문구</label>
                 <textarea
+                  id={`bf-${book.id}-description`}
                   rows={3}
                   value={book.description}
                   placeholder={'도서 소개 문구를 입력해주세요.\n줄바꿈은 그대로 미리보기에 반영됩니다.'}
@@ -487,14 +679,47 @@ export default function ControlPanel({
         </div>
       </section>
 
+      {/* ── 점검 ──────────────────────────────── */}
+      <CheckPanel data={data} onChange={onChange} onLocate={locate} />
+
       <button
         type="button"
         className="export-button"
+        onClick={onExportZip}
+        disabled={exporting}
+      >
+        {exporting ? '파일 생성 중…' : 'ZIP으로 저장 (이미지 + JSON)'}
+      </button>
+      <button
+        type="button"
+        className="export-button--sub"
         onClick={onExportJpeg}
         disabled={exporting}
       >
-        {exporting ? '이미지 생성 중…' : 'JPG로 저장'}
+        JPG 이미지만 저장
       </button>
+
+      {ppt && (
+        <PptImportDialog
+          fileName={ppt.fileName}
+          result={ppt.result}
+          plan={ppt.plan}
+          data={data}
+          onApply={applyPpt}
+          onClose={() => setPpt(null)}
+        />
+      )}
+      {batch && (
+        <CoverBatchDialog
+          files={batch.files}
+          errors={batch.errors}
+          books={books}
+          otherMatchCount={otherMatchCount}
+          otherLabel={otherLabel}
+          onApply={applyBatch}
+          onClose={() => setBatch(null)}
+        />
+      )}
     </aside>
   );
 }
