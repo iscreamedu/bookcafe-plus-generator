@@ -220,25 +220,17 @@ button {
 }
 
 .txtbtn:hover:not(:disabled) {
-  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.txtbtn:active:not(:disabled) {
-  color: var(--tx-h);
-}
 
 /* 위험 동작 텍스트 버튼 (전체 초기화·모두 자동 수정 등) */
 .txtbtn.danger {
   color: var(--err-tx);
 }
 
-.txtbtn.danger:hover:not(:disabled) {
-  color: var(--err-tx);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+
 
 button:focus-visible,
 .b:focus-visible {
@@ -1555,5 +1547,65 @@ button:focus-visible,
 .ck-fixall {
   display: flex;
   justify-content: flex-end;
-  margin-top: 6px;
+  margin: 2px 0 8px;
+}
+
+.hmh .icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+/* 사용법: 스크린샷 + 설명 2단 */
+.hmb .two {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.hmb .two .shot {
+  flex: 0 0 360px;
+  width: 360px;
+}
+
+.hmb .two .txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.hmb .shot img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+}
+
+.hmb .shot figcaption {
+  margin-top: 4px;
+  color: var(--tx-m);
+  font-size: 12px;
+}
+
+.hmb figure.shot {
+  margin: 0;
+}
+
+.hmb .shotwide {
+  display: block;
+  max-width: 100%;
+  margin: 8px 0;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+}
+
+.hmb .dlrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.hmb .dlrow span {
+  color: var(--tx-m);
+  font-size: 12px;
 }

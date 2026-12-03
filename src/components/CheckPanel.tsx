@@ -147,6 +147,15 @@ export default function CheckPanel({
     </li>
   );
 
+  const fixAllEl =
+    fixable.length > 0 && !stale ? (
+      <div className="ck-fixall">
+        <button type="button" className="txtbtn danger" onClick={fixAll}>
+          모두 자동 수정 ({fixable.length})
+        </button>
+      </div>
+    ) : null;
+
   return (
     <section className={`grp checks is-${tone}${open ? ' is-open' : ''}`}>
       <div className="grp__sum">
@@ -251,17 +260,12 @@ export default function CheckPanel({
                   </div>
                 </div>
               ) : (
-                <ul className="cklist">
-                  {errors.map(renderIssue)}
-                  {warns.map(renderIssue)}
-                </ul>
-              )}
-              {result.issues.length > 0 && fixable.length > 0 && !stale && (
-                <div className="ck-fixall">
-                  <button type="button" className="txtbtn danger" onClick={fixAll}>
-                    모두 자동 수정 ({fixable.length})
-                  </button>
-                </div>
+                <>
+                  {errors.length > 0 && <ul className="cklist">{errors.map(renderIssue)}</ul>}
+                  {errors.length > 0 && fixAllEl}
+                  {warns.length > 0 && <ul className="cklist">{warns.map(renderIssue)}</ul>}
+                  {errors.length === 0 && fixAllEl}
+                </>
               )}
             </div>
           )}

@@ -158,3 +158,12 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/** 사용 폰트 묶음(ZIP)을 내려받는다. (용량이 커서 클릭 시에만 불러옴) */
+export async function downloadFontPack(): Promise<void> {
+  const { default: b64 } = await import('../data/fontPack');
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  downloadBlob(new Blob([bytes], { type: 'application/zip' }), '북카페플러스_사용폰트.zip');
+}
