@@ -8,7 +8,7 @@ import { applyPptPlan, planPptImport, type PptApplyMode, type PptPlan } from '..
 import { naturalCompare } from '../utils/coverMatch';
 import { bookHasContent } from '../utils/sampleData';
 import PptImportDialog from '../components/PptImportDialog';
-import CoverBatchDialog, { type BatchFile } from '../components/CoverBatchDialog';
+import CoverBatchDialog, { type BatchAssign, type BatchFile } from '../components/CoverBatchDialog';
 import type { Notify } from './useNotices';
 
 interface Args {
@@ -34,10 +34,12 @@ export function useImporters({ data, setData, notify }: Args) {
   const [batch, setBatch] = useState<{ files: BatchFile[]; errors: string[] } | null>(null);
   /** 시간이 걸리는 작업 표시 문구 */
   const [busy, setBusy] = useState<string | null>(null);
+  /** 불러오기 완료 표시 (상단바 버튼 .ok 상태) */
+  const [pptDone, setPptDone] = useState(false);
+  const [imagesDone, setImagesDone] = useState(false);
 
   const type = data.schoolType;
   const other = otherSchoolType(type);
-  const books = data.booksByType[type];
 
   /* ── PPT 기획서 ── */
   const handlePptFile = async (file: File | undefined) => {
@@ -68,6 +70,7 @@ export function useImporters({ data, setData, notify }: Args) {
       .filter((t) => ppt.plan[t])
       .map((t) => `${SCHOOL_LABEL[t]} ${ppt.plan[t]!.length}권`);
     notify('info', `PPT 기획서 내용을 반영했습니다: ${parts.join(', ')}`);
+    setPptDone(true);
     setPpt(null);
   };
 
@@ -102,30 +105,22 @@ export function useImporters({ data, setData, notify }: Args) {
     }
   };
 
-  const applyBatch = (map: Record<string, string>, alsoOther: boolean) => {
-    const titleOf = new Map(books.map((b) => [b.id, b.title.trim()]));
-    const nextBooks = books.map((b) =>
-      map[b.id] ? { ...b, cover: map[b.id], coverTransform: undefined } : b,
-    );
-    let nextOther = data.booksByType[other];
-    if (alsoOther) {
-      const byTitle = new Map<string, string>();
-      Object.entries(map).forEach(([id, url]) => {
-        const t = titleOf.get(id);
-        if (t) byTitle.set(t, url);
-      });
-      nextOther = nextOther.map((o) => {
-        const t = o.title.trim();
-        return t && byTitle.has(t)
-          ? { ...o, cover: byTitle.get(t)!, coverTransform: undefined }
-          : o;
-      });
-    }
-    setData({
-      ...data,
-      booksByType: { ...data.booksByType, [type]: nextBooks, [other]: nextOther },
+  const applyBatch = (assign: BatchAssign) => {
+    const types: SchoolType[] = ['elementary', 'middle'];
+    const nextBooks = { ...data.booksByType };
+    const parts: string[] = [];
+    types.forEach((t) => {
+      const map = assign[t];
+      const n = Object.keys(map).length;
+      if (n === 0) return;
+      nextBooks[t] = data.booksByType[t].map((b) =>
+        map[b.id] ? { ...b, cover: map[b.id], coverTransform: undefined } : b,
+      );
+      parts.push(`${SCHOOL_LABEL[t]} ${n}권`);
     });
-    notify('info', `${SCHOOL_LABEL[type]} 표지 ${Object.keys(map).length}권을 교체했습니다.`);
+    setData({ ...data, booksByType: nextBooks });
+    notify('info', `표지 이미지를 적용했습니다: ${parts.join(', ')}`);
+    setImagesDone(true);
     setBatch(null);
   };
 
@@ -135,6 +130,8 @@ export function useImporters({ data, setData, notify }: Args) {
     try {
       const next = await importJson(file);
       setData(next);
+      setPptDone(false);
+      setImagesDone(false);
       const filled = (['elementary', 'middle'] as SchoolType[])
         .filter((t) => next.booksByType[t].some(bookHasContent))
         .map((t) => `${SCHOOL_LABEL[t]} ${next.booksByType[t].length}권`);
@@ -146,11 +143,6 @@ export function useImporters({ data, setData, notify }: Args) {
       notify('error', '작업파일(JSON)을 불러올 수 없습니다. 형식을 확인해 주세요.');
     }
   };
-
-  const otherBooks = data.booksByType[other];
-  const otherMatchCount = books.filter(
-    (b) => b.title.trim() && otherBooks.some((o) => o.title.trim() === b.title.trim()),
-  ).length;
 
   /** 숨김 파일 입력 3종 */
   const inputs: ReactNode = (
@@ -205,9 +197,7 @@ export function useImporters({ data, setData, notify }: Args) {
         <CoverBatchDialog
           files={batch.files}
           errors={batch.errors}
-          books={books}
-          otherMatchCount={otherMatchCount}
-          otherLabel={SCHOOL_LABEL[other]}
+          booksByType={data.booksByType}
           onApply={applyBatch}
           onClose={() => setBatch(null)}
         />
@@ -215,8 +205,17 @@ export function useImporters({ data, setData, notify }: Args) {
     </>
   );
 
+  /** 전체 초기화 시 완료 표시 해제 */
+  const resetDone = () => {
+    setPptDone(false);
+    setImagesDone(false);
+  };
+
   return {
     busy,
+    pptDone,
+    imagesDone,
+    resetDone,
     inputs,
     dialogs,
     openPpt: () => pptInputRef.current?.click(),
