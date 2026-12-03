@@ -404,3 +404,14 @@
   margin-top: 117px;
   background: var(--img-footer) no-repeat 0 0 / 1920px 196px;
 }
+
+/* 점검 패널 → "위치 보기"로 이동했을 때 잠깐 강조 (저장 이미지에는 제외) */
+.pv-card.pv-flash {
+  outline: 8px solid #fcc419;
+  outline-offset: -4px;
+  transition: outline-color 1.8s;
+}
+
+.pv-page.is-exporting .pv-card.pv-flash {
+  outline: none;
+}
