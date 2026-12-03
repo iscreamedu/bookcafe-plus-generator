@@ -27,6 +27,8 @@ interface Props {
   onClearNotices: () => void;
   /** 진행 중인 작업 문구 */
   busy: string | null;
+  /** 전체 초기화 시 호출 (불러오기 완료 표시 해제용) */
+  onReset?: () => void;
 }
 
 /** 접기/펼치기 가능한 카드 키 */
@@ -68,6 +70,7 @@ export default function ControlPanel({
   onDismissNotice,
   onClearNotices,
   busy,
+  onReset,
 }: Props) {
   /** 접힌 카드 키 집합 (기본: 모두 펼침) */
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -368,10 +371,11 @@ export default function ControlPanel({
         <div className="grp__foot">
           <button
             type="button"
-            className="txtbtn"
+            className="txtbtn danger"
             onClick={() => {
               if (window.confirm('입력한 내용을 모두 지우고 처음 상태로 초기화할까요?')) {
                 onChange(createDefaultData());
+                onReset?.();
                 notify('info', '입력한 내용을 모두 초기화했습니다.');
               }
             }}
@@ -412,26 +416,25 @@ export default function ControlPanel({
                 setDragOverIndex(null);
               }}
             >
-              {/* 드래그 핸들 (박스 바깥 왼쪽) */}
-              <button
-                type="button"
-                className="book-drag-handle"
-                draggable
-                title="드래그해서 순서 변경"
-                onDragStart={(e) => {
-                  setDragIndex(i);
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
-                onDragEnd={() => {
-                  setDragIndex(null);
-                  setDragOverIndex(null);
-                }}
-              >
-                <DotsIcon />
-              </button>
-
               <fieldset className={`book-form${open ? ' is-open' : ''}`}>
                 <div className="book-form__head">
+                  {/* 드래그 핸들 (회색 박스 안, 체크박스 앞) */}
+                  <button
+                    type="button"
+                    className="book-drag-handle"
+                    draggable
+                    title="드래그해서 순서 변경"
+                    onDragStart={(e) => {
+                      setDragIndex(i);
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    onDragEnd={() => {
+                      setDragIndex(null);
+                      setDragOverIndex(null);
+                    }}
+                  >
+                    <DotsIcon />
+                  </button>
                   <input
                     type="checkbox"
                     className="book-form__check"

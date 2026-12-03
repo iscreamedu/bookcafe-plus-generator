@@ -189,3 +189,12 @@ export const DotsIcon = ({ size = 16, className }: IconProps) => (
     <circle cx="15" cy="19" r="1" />
   </svg>
 );
+
+/** circle-help — 사용법 버튼 */
+export const HelpCircleIcon = lucide(
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+    <path d="M12 17h.01" />
+  </>,
+);

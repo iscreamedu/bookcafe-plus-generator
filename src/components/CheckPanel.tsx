@@ -158,16 +158,11 @@ export default function CheckPanel({
             <HeadIcon size={18} />
           </span>
           <span className="grp__title">점검</span>
-          {errors.length > 0 && <span className="pill err">오류 {errors.length}</span>}
-          {warns.length > 0 && <span className="pill warn">경고 {warns.length}</span>}
-          {result && !stale && tone === 'ok' && <span className="pill ok">이상 없음</span>}
-          {notices.length > 0 && <span className="pill note">알림 {notices.length}</span>}
+          {errors.length > 0 && <span className="cpill err">오류 {errors.length}</span>}
+          {warns.length > 0 && <span className="cpill warn">경고 {warns.length}</span>}
+          {result && !stale && tone === 'ok' && <span className="cpill ok">이상 없음</span>}
+          {notices.length > 0 && <span className="cpill note">알림 {notices.length}</span>}
         </button>
-        {fixable.length > 0 && !stale && (
-          <button type="button" className="b s sp" onClick={fixAll}>
-            자동 수정 ({fixable.length})
-          </button>
-        )}
         <button
           type="button"
           className="b s sp ckbtn"
@@ -260,6 +255,13 @@ export default function CheckPanel({
                   {errors.map(renderIssue)}
                   {warns.map(renderIssue)}
                 </ul>
+              )}
+              {result.issues.length > 0 && fixable.length > 0 && !stale && (
+                <div className="ck-fixall">
+                  <button type="button" className="txtbtn danger" onClick={fixAll}>
+                    모두 자동 수정 ({fixable.length})
+                  </button>
+                </div>
               )}
             </div>
           )}
