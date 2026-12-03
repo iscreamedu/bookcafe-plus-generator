@@ -9,12 +9,30 @@ import {
   typeLabel,
   type CheckIssue,
 } from '../utils/checkBooks';
+import type { Notice } from '../hooks/useNotices';
+import {
+  ChevronRightIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  ClipboardCheckIcon,
+  CloseIcon,
+  InfoIcon,
+  TriangleAlertIcon,
+} from './icons';
 
 interface Props {
   data: PageData;
   onChange: (next: PageData) => void;
   /** 이슈 위치(입력칸·미리보기)로 이동 */
   onLocate: (issue: CheckIssue) => void;
+  /** 작업 안내(notice/alert) 목록 — 모두 이 패널에 출력 */
+  notices: Notice[];
+  onDismissNotice: (id: number) => void;
+  onClearNotices: () => void;
+  /** 진행 중인 작업 문구 (예: PPT를 읽는 중…) */
+  busy: string | null;
+  open: boolean;
+  onToggle: () => void;
 }
 
 interface Result {
@@ -33,11 +51,24 @@ const KIND_LABEL: Record<CheckIssue['kind'], string> = {
   duplicate: '중복',
 };
 
-/** 왼쪽 패널 하단 점검 패널: 필수 입력·맞춤법·띄어쓰기·넘침·표지 해상도 점검 + 자동 수정 */
-export default function CheckPanel({ data, onChange, onLocate }: Props) {
+/**
+ * 점검 패널(왼쪽 패널 하단 카드).
+ * - 필수 입력·맞춤법·띄어쓰기·넘침·표지 해상도 점검 + 위치 보기 + 자동 수정
+ * - 이미지 내보내기·불러오기 등 모든 작업 안내(notice/alert)도 이곳에 출력
+ */
+export default function CheckPanel({
+  data,
+  onChange,
+  onLocate,
+  notices,
+  onDismissNotice,
+  onClearNotices,
+  busy,
+  open,
+  onToggle,
+}: Props) {
   const [result, setResult] = useState<Result | null>(null);
   const [running, setRunning] = useState(false);
-  const [open, setOpen] = useState(true);
 
   const stale = !!result && result.signature !== dataSignature(data);
 
@@ -46,7 +77,7 @@ export default function CheckPanel({ data, onChange, onLocate }: Props) {
     try {
       const issues = await checkAll(target, collectOverflow());
       setResult({ issues, signature: dataSignature(target) });
-      setOpen(true);
+      if (!open) onToggle();
     } finally {
       setRunning(false);
     }
@@ -70,95 +101,167 @@ export default function CheckPanel({ data, onChange, onLocate }: Props) {
     window.setTimeout(() => run(next), 350);
   };
 
-  const renderGroup = (title: string, tone: 'error' | 'warn', list: CheckIssue[]) =>
-    list.length > 0 && (
-      <div className={`check-group check-group--${tone}`}>
-        <h3>
-          {title} <span>{list.length}</span>
-        </h3>
-        <ul>
-          {list.map((issue) => (
-            <li key={issue.id}>
-              <div className="check-item__head">
-                <span className="check-item__kind">{KIND_LABEL[issue.kind]}</span>
-                <span className="check-item__where">
-                  [{typeLabel(issue.schoolType)}] {String(issue.bookNo).padStart(2, '0')}.{' '}
-                  {issue.bookTitle || '제목 없음'} · {FIELD_LABEL[issue.field]}
-                </span>
-              </div>
-              <p className="check-item__msg">{issue.message}</p>
-              {issue.fix && issue.before != null && (
-                <p className="check-item__diff">
-                  <del>{issue.before}</del>
-                  <span>→</span>
-                  <ins>{issue.after}</ins>
-                </p>
-              )}
-              <div className="check-item__actions">
-                <button type="button" onClick={() => onLocate(issue)}>
-                  위치 보기
-                </button>
-                {issue.fix && (
-                  <button type="button" className="is-fix" onClick={() => fixOne(issue)}>
-                    수정
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+  const tone: 'none' | 'ok' | 'warn' | 'err' = !result
+    ? 'none'
+    : errors.length > 0
+      ? 'err'
+      : warns.length > 0
+        ? 'warn'
+        : 'ok';
+
+  const HeadIcon = tone === 'err' ? CircleAlertIcon : tone === 'warn' ? TriangleAlertIcon : ClipboardCheckIcon;
+
+  const renderIssue = (issue: CheckIssue) => (
+    <li
+      key={issue.id}
+      className={`ck ${issue.severity === 'error' ? 'err' : 'warn'}`}
+    >
+      <span className="ck__ic">
+        {issue.severity === 'error' ? <CircleAlertIcon size={14} /> : <TriangleAlertIcon size={14} />}
+      </span>
+      <div className="ck__tx">
+        <div className="ck__where">
+          <b>{KIND_LABEL[issue.kind]}</b> [{typeLabel(issue.schoolType)}]{' '}
+          {String(issue.bookNo).padStart(2, '0')}. {issue.bookTitle || '제목 없음'} ·{' '}
+          {FIELD_LABEL[issue.field]}
+        </div>
+        <div className="ck__msg">{issue.message}</div>
+        {issue.fix && issue.before != null && (
+          <div className="ck__diff">
+            <del>{issue.before}</del>
+            <span>→</span>
+            <ins>{issue.after}</ins>
+          </div>
+        )}
       </div>
-    );
+      <div className="ck__act">
+        <button type="button" className="txtbtn" onClick={() => onLocate(issue)}>
+          위치 보기
+        </button>
+        {issue.fix && (
+          <button type="button" className="txtbtn is-fix" onClick={() => fixOne(issue)}>
+            자동 수정
+          </button>
+        )}
+      </div>
+    </li>
+  );
 
   return (
-    <section className="panel__section check-panel">
-      <h2>
-        점검
-        {result && (
-          <span className="panel__count">
-            {' '}
-            (오류 {errors.length} · 경고 {warns.length})
+    <section className={`grp checks is-${tone}${open ? ' is-open' : ''}`}>
+      <div className="grp__sum">
+        <button type="button" className="grp__toggle" onClick={onToggle} aria-expanded={open}>
+          <span className="chev">
+            <ChevronRightIcon size={16} />
           </span>
-        )}
-      </h2>
-      <p className="panel__hint">
-        미입력, 맞춤법·띄어쓰기, 텍스트 넘침, 표지 해상도를 점검합니다. 맞춤법은 자주 틀리는
-        표현 위주의 규칙 기반이라 모든 오류를 잡지는 못하니, 최종 확인은 직접 해 주세요.
-      </p>
-
-      <div className="check-actions">
-        <button
-          type="button"
-          className="check-run"
-          onClick={() => run()}
-          disabled={running}
-        >
-          {running ? '점검 중…' : result ? '다시 점검하기' : '점검하기'}
+          <span className="ic">
+            <HeadIcon size={18} />
+          </span>
+          <span className="grp__title">점검</span>
+          {errors.length > 0 && <span className="pill err">오류 {errors.length}</span>}
+          {warns.length > 0 && <span className="pill warn">경고 {warns.length}</span>}
+          {result && !stale && tone === 'ok' && <span className="pill ok">이상 없음</span>}
+          {notices.length > 0 && <span className="pill note">알림 {notices.length}</span>}
         </button>
-        {fixable.length > 0 && (
-          <button type="button" className="check-fixall" onClick={fixAll}>
+        {fixable.length > 0 && !stale && (
+          <button type="button" className="b s sp" onClick={fixAll}>
             자동 수정 ({fixable.length})
           </button>
         )}
-        {result && (
-          <button type="button" className="check-toggle" onClick={() => setOpen((o) => !o)}>
-            {open ? '접기' : '펼치기'}
-          </button>
-        )}
+        <button
+          type="button"
+          className="b s sp ckbtn"
+          onClick={() => run()}
+          disabled={running}
+        >
+          <ClipboardCheckIcon size={15} />
+          <span className="lb">{running ? '점검 중…' : result ? '다시 점검하기' : '점검하기'}</span>
+        </button>
       </div>
 
-      {result && open && (
-        <div className={`check-result${stale ? ' is-stale' : ''}`}>
-          {stale && (
-            <p className="check-stale">내용이 바뀌었습니다. 다시 점검해 주세요.</p>
+      {open && (
+        <div className="grp__body">
+          {(busy || notices.length > 0) && (
+            <ul className="cklist">
+              {busy && (
+                <li className="ck info">
+                  <span className="ck__ic">
+                    <InfoIcon size={14} />
+                  </span>
+                  <div className="ck__tx">
+                    <div className="ck__msg">{busy}</div>
+                  </div>
+                </li>
+              )}
+              {notices.map((n) => (
+                <li key={n.id} className={`ck ${n.level === 'error' ? 'err' : n.level}`}>
+                  <span className="ck__ic">
+                    {n.level === 'error' ? (
+                      <CircleAlertIcon size={14} />
+                    ) : n.level === 'warn' ? (
+                      <TriangleAlertIcon size={14} />
+                    ) : (
+                      <CircleCheckIcon size={14} />
+                    )}
+                  </span>
+                  <div className="ck__tx">
+                    <div className="ck__msg">{n.text}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="ck__x"
+                    aria-label="알림 닫기"
+                    onClick={() => onDismissNotice(n.id)}
+                  >
+                    <CloseIcon size={14} />
+                  </button>
+                </li>
+              ))}
+              {notices.length > 1 && (
+                <li className="ck__clear">
+                  <button type="button" className="txtbtn" onClick={onClearNotices}>
+                    알림 모두 지우기
+                  </button>
+                </li>
+              )}
+            </ul>
           )}
-          {result.issues.length === 0 ? (
-            <p className="check-ok">✔ 문제가 발견되지 않았습니다.</p>
-          ) : (
-            <>
-              {renderGroup('오류 (수정 필요)', 'error', errors)}
-              {renderGroup('경고 (검토)', 'warn', warns)}
-            </>
+
+          {!result && !busy && notices.length === 0 && (
+            <p className="grp__hint">
+              미입력, 맞춤법·띄어쓰기, 텍스트 넘침, 표지 해상도를 점검합니다. 맞춤법은 자주 틀리는
+              표현 위주의 규칙 기반이라 모든 오류를 잡지는 못하니, 최종 확인은 직접 해 주세요.
+            </p>
+          )}
+
+          {result && (
+            <div className={`check-result${stale ? ' is-stale' : ''}`}>
+              {stale && (
+                <div className="ck warn">
+                  <span className="ck__ic">
+                    <TriangleAlertIcon size={14} />
+                  </span>
+                  <div className="ck__tx">
+                    <div className="ck__msg">내용이 바뀌었습니다. 다시 점검해 주세요.</div>
+                  </div>
+                </div>
+              )}
+              {result.issues.length === 0 ? (
+                <div className="ck ok">
+                  <span className="ck__ic">
+                    <CircleCheckIcon size={14} />
+                  </span>
+                  <div className="ck__tx">
+                    <div className="ck__msg">문제가 발견되지 않았습니다.</div>
+                  </div>
+                </div>
+              ) : (
+                <ul className="cklist">
+                  {errors.map(renderIssue)}
+                  {warns.map(renderIssue)}
+                </ul>
+              )}
+            </div>
           )}
         </div>
       )}
