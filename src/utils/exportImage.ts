@@ -1,40 +1,78 @@
 import { toJpeg } from 'html-to-image';
-import JSZip from 'jszip';
-import type { PageData } from '../types';
+import type { PageData, SchoolType } from '../types';
 import { SCHOOL_LABEL } from '../types';
 import { normalizePageData } from '../hooks/useAutoSave';
 import { PAGE_WIDTH } from '../components/Preview';
 
+const yymm = (data: PageData) =>
+  `${String(data.year).slice(-2)}${String(data.month).padStart(2, '0')}`;
+
+/** 이미지 파일명(확장자 제외) 예) [초등]홈런북카페플러스_신규도서_2512 */
+export function buildImageBaseName(data: PageData, type: SchoolType): string {
+  return `[${SCHOOL_LABEL[type]}]홈런북카페플러스_신규도서_${yymm(data)}`;
+}
+
 /**
- * 파일명(확장자 제외) 자동 생성
- * 예) [초등]홈런북카페플러스_신규도서_2511
+ * 작업파일(JSON) 파일명(확장자 제외)
+ * 초등·중등 모두 포함: [초중등]…, 한쪽만 포함: [초등]… / [중등]…
  */
-export function buildBaseName(data: PageData): string {
-  const yy = String(data.year).slice(-2);
-  const mm = String(data.month).padStart(2, '0');
-  return `[${SCHOOL_LABEL[data.schoolType]}]홈런북카페플러스_신규도서_${yy}${mm}`;
-}
-
-/** 예) [초등]홈런북카페플러스_신규도서_2511.jpg */
-export function buildFileName(data: PageData): string {
-  return `${buildBaseName(data)}.jpg`;
+export function buildJsonBaseName(data: PageData, types: SchoolType[]): string {
+  const label = types.length > 1 ? '초중등' : SCHOOL_LABEL[types[0]];
+  return `[${label}]홈런북카페플러스_신규도서_${yymm(data)}`;
 }
 
 /**
- * 미리보기 노드(헤더~푸터 전체)를 JPG로 렌더링해 data URL로 반환.
+ * 작업 데이터(JSON 문자열).
+ * 저장 대상으로 고른 유형의 도서만 담고, 현재 유형(schoolType)은 그중 하나로 맞춘다.
+ * (불러올 때 빠진 유형은 빈 입력폼으로 채워진다)
+ */
+export function buildJsonString(data: PageData, types: SchoolType[]): string {
+  const booksByType: Partial<PageData['booksByType']> = {};
+  types.forEach((t) => {
+    booksByType[t] = data.booksByType[t];
+  });
+  const out = {
+    ...data,
+    schoolType: types.includes(data.schoolType) ? data.schoolType : types[0],
+    booksByType,
+  };
+  return JSON.stringify(out, null, 2);
+}
+
+/** 페이지 노드 안의 이미지가 모두 로드될 때까지 대기 */
+export async function waitForAssets(node: HTMLElement): Promise<void> {
+  await document.fonts?.ready;
+  const imgs = Array.from(node.querySelectorAll('img'));
+  await Promise.all(
+    imgs.map((img) =>
+      img.complete
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => {
+            img.addEventListener('load', () => resolve(), { once: true });
+            img.addEventListener('error', () => resolve(), { once: true });
+          }),
+    ),
+  );
+}
+
+/** 화면상 비율로 환산한 실제 저장 높이(px). 줌 배율과 무관하게 가로 1920 기준. */
+export function measureExportHeight(node: HTMLElement): number {
+  const rect = node.getBoundingClientRect();
+  if (!rect.width) return 0;
+  return Math.round(rect.height / (rect.width / PAGE_WIDTH));
+}
+
+/**
+ * 페이지 노드(헤더~푸터 전체)를 JPG로 렌더링해 data URL로 반환.
  * 줌 배율과 무관하게 항상 PSD 원본 크기(가로 1920px)로 출력합니다.
  */
-async function renderJpegDataUrl(node: HTMLElement): Promise<string> {
+export async function renderJpegDataUrl(node: HTMLElement): Promise<string> {
   // 넘침 경고 표시(빨간 점선 등)를 출력물에서 제거
   node.classList.add('is-exporting');
   try {
     // 출력 크기는 요소 측정값(offsetWidth 등)을 쓰지 않는다.
-    // 브라우저에 따라 미리보기 줌 배율이 측정값에 섞여 들어와
-    // 1920이 아닌 크기(예: 1337)로 출력되는 문제가 있었음.
     // 페이지 레이아웃 폭은 항상 1920px 고정이므로, 화면상 비율로 높이만 역산한다.
-    const rect = node.getBoundingClientRect();
-    const zoomScale = rect.width / PAGE_WIDTH;
-    const exportHeight = Math.round(rect.height / zoomScale);
+    const exportHeight = measureExportHeight(node);
 
     // 주의: backgroundColor 옵션을 주면 페이지 자체 배경색(민트)을 덮어쓴다
     return await toJpeg(node, {
@@ -51,58 +89,28 @@ async function renderJpegDataUrl(node: HTMLElement): Promise<string> {
   }
 }
 
-function downloadHref(href: string, fileName: string) {
-  const link = document.createElement('a');
-  link.download = fileName;
-  link.href = href;
-  link.click();
-}
-
-/** 미리보기 전체를 JPG 1장으로 저장 */
-export async function exportAsJpeg(node: HTMLElement, data: PageData): Promise<void> {
-  downloadHref(await renderJpegDataUrl(node), buildFileName(data));
-}
-
-/** 작업 데이터(JSON 문자열) */
-export function buildJsonString(data: PageData): string {
-  return JSON.stringify(data, null, 2);
+export interface DownloadItem {
+  name: string;
+  href: string;
 }
 
 /**
- * 최종 산출물 이미지(JPG) + 작업 데이터(JSON)를 ZIP 1개로 저장.
- * 예) [초등]홈런북카페플러스_신규도서_2512.zip
- *      ├─ [초등]홈런북카페플러스_신규도서_2512.jpg
- *      └─ [초등]홈런북카페플러스_신규도서_2512.json
+ * 여러 파일을 간격을 두고 차례로 다운로드.
+ * (브라우저가 연속 다운로드를 막지 않도록 짧은 간격을 둔다)
  */
-export async function exportAsZip(node: HTMLElement, data: PageData): Promise<void> {
-  const base = buildBaseName(data);
-  const dataUrl = await renderJpegDataUrl(node);
-
-  const zip = new JSZip();
-  zip.file(`${base}.jpg`, dataUrl.slice(dataUrl.indexOf(',') + 1), { base64: true });
-  zip.file(`${base}.json`, buildJsonString(data));
-
-  const blob = await zip.generateAsync({
-    type: 'blob',
-    compression: 'DEFLATE',
-    compressionOptions: { level: 6 },
-  });
-  const url = URL.createObjectURL(blob);
-  downloadHref(url, `${base}.zip`);
-  // 다운로드 시작 후 해제
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+export async function downloadSequentially(items: DownloadItem[], gapMs = 450): Promise<void> {
+  for (let i = 0; i < items.length; i++) {
+    const link = document.createElement('a');
+    link.download = items[i].name;
+    link.href = items[i].href;
+    link.click();
+    if (i < items.length - 1) await new Promise((r) => window.setTimeout(r, gapMs));
+  }
 }
 
-/** 현재 데이터를 JSON 파일로 다운로드 */
-export function exportJson(data: PageData): void {
-  const blob = new Blob([buildJsonString(data)], {
-    type: 'application/json',
-  });
-  const link = document.createElement('a');
-  link.download = `${buildBaseName(data)}.json`;
-  link.href = URL.createObjectURL(blob);
-  link.click();
-  URL.revokeObjectURL(link.href);
+/** JSON 문자열 → 다운로드용 blob URL */
+export function jsonToUrl(json: string): string {
+  return URL.createObjectURL(new Blob([json], { type: 'application/json' }));
 }
 
 /** JSON 파일을 읽어 PageData로 파싱 */
