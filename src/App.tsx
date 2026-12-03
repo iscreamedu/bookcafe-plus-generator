@@ -3,7 +3,7 @@ import type { Book, PageData } from './types';
 import ControlPanel from './components/ControlPanel';
 import Preview from './components/Preview';
 import { loadInitialData, useAutoSave } from './hooks/useAutoSave';
-import { exportAsJpeg } from './utils/exportImage';
+import { exportAsJpeg, exportAsZip } from './utils/exportImage';
 
 const ZOOM_LEVELS = [0.25, 0.5, 0.75, 1] as const;
 
@@ -26,24 +26,36 @@ export default function App() {
       },
     }));
 
-  const handleExportJpeg = async () => {
+  /** 저장 공통 처리: 내보내기 중 표시 + 실패 안내 */
+  const runExport = async (
+    job: (node: HTMLDivElement, d: PageData) => Promise<void>,
+    failMessage: string,
+  ) => {
     if (!pageRef.current) return;
     setExporting(true);
     try {
-      await exportAsJpeg(pageRef.current, data);
+      await job(pageRef.current, data);
     } catch (e) {
-      alert('이미지 저장에 실패했습니다. 다시 시도해 주세요.');
+      alert(failMessage);
       console.error(e);
     } finally {
       setExporting(false);
     }
   };
 
+  const handleExportJpeg = () =>
+    runExport(exportAsJpeg, '이미지 저장에 실패했습니다. 다시 시도해 주세요.');
+
+  /** 최종 이미지(JPG) + 작업 데이터(JSON)를 ZIP 하나로 저장 */
+  const handleExportZip = () =>
+    runExport(exportAsZip, 'ZIP 저장에 실패했습니다. 다시 시도해 주세요.');
+
   return (
     <div className="app">
       <ControlPanel
         data={data}
         onChange={setData}
+        onExportZip={handleExportZip}
         onExportJpeg={handleExportJpeg}
         exporting={exporting}
         saveStatus={saveStatus}
